@@ -4,7 +4,7 @@ let w=innerWidth,h=innerHeight
 function poly(col,...a){c.fillStyle=col;c.beginPath();for(let i=0;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.closePath();c.fill()}
 function rect(col,...a){c.fillStyle=col;c.fillRect(...a)}
 function vehicle(g,X,Y,W,side){
-c.save();c.translate(X,Y);if(g===player&&mode!=="menu"&&mode!=="grid"){c.rotate(-roll);c.transform(1,0,heading*.9,1+pitch,0,0)}c.scale(W/220,W/220)
+c.save();c.translate(X,Y);if(g===player&&['hud','pause','end'].includes(mode)){c.rotate(-roll);c.transform(1,0,heading*.9,1+pitch,0,0)}c.scale(W/220,W/220)
 let col='#'+g.children[0].material.color.getHexString(),k='#111622',q=side
 c.shadowBlur=0;c.shadowColor='#000'
 poly('#0b1025cc',-128,2,-96+q,-94,95+q,-93,124,2)
@@ -19,10 +19,24 @@ poly('#ffffff70',-110,-85,-85,-94,84,-94,109,-85)
 poly('#0003',-110,-83,109,-83,104,-29,74,-14,-74,-14,-108,-30)
 poly(k,-106,-74,106,-74,89,-50,-89,-50)
 rect('#ec1642',-97,-69,194,4)
+const lamp=g===player&&(keys.B||keys.H)?'#fff':'#ff4651'
+if(g.model===1){
+ poly(col,-102,-85,-81+q*.43,-145,72+q*.43,-145,102,-85)
+ poly(k,-86,-92,-74+q*.43,-136,67+q*.43,-136,84,-92)
+ poly('#476781',-81,-96,-72+q*.43,-135,62+q*.43,-135,-20,-96)
+ rect(k,-92+q*.43,-149,177,8)
+ for(let s of [-1,1]){rect(lamp,s*92-6,-91,12,36);rect(k,s*96-10,-20,20,19)}
+}else if(g.model===2){
+ for(let s of [-1,1]){
+  rect(k,14*s-9,-90,17,42)
+  for(let p of [54,82]){c.fillStyle=lamp;c.beginPath();c.arc(p*s,-62,10,0,7);c.fill()}
+ }
+ rect(k,-107,-91,214,6)
+}else{
 for(let s of [-1,1]){
 for(let i=0;i<3;i++)rect(g===player&&(keys.B||keys.H)?'#ffddd0':'#ff4651',s*(60+14*i)-4,-70,8,16)
 rect(k,62*s-3,-104,6,19)}
-rect(k,-115,-106,230,7)
+rect(k,-115,-106,230,7)}
 poly(k,-88,-36,88,-36,97,-12,-97,-12)
 rect('#f4f4ee',-20,-43,40,15)
 for(let i of [-82,-64,64,82]){
@@ -30,7 +44,7 @@ c.fillStyle='#687483';c.beginPath();c.arc(i,-24,8,0,7);c.fill();c.fillStyle='#09
 if(boost&&g===player)poly('#64efff',i-7,-24,i+7,-24,i,30+Math.random()*25)}
 c.restore()}
 function render(){
-let menu=mode==='menu'||mode==='grid',D=menu?0:d,X=menu?0:x,H=h*(menu?.53:.37),mid=menu&&!portrait?w*.7:w*.5,F=Math.min(w*.92,h*.94),hue=scene.fog.color.getHexString()
+let menu=!['hud','pause','end'].includes(mode),D=menu?0:d,X=menu?0:x,H=h*(menu?.53:.37),mid=menu&&!portrait?w*.7:w*.5,F=Math.min(w*.92,h*.94),hue=scene.fog.color.getHexString()
 let grad=c.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#'+sky.material.uniforms.top.value.getHexString());grad.addColorStop(1,'#'+hue);rect(grad,0,0,w,h)
 if(!wet){c.fillStyle='#fffadc';c.shadowColor='#ffd276';c.shadowBlur=55;c.beginPath();c.arc(w*.78,H*.58,h*.085,0,7);c.fill();c.shadowBlur=0}
 for(let j=0;j<3;j++){let a=[];for(let i=-1;i<=101;i++)a.push(i*w/100,H*(.68+.11*j+.09*S(i*.24+j+id+D*.001)+.04*C(i*.7+j)+.018*S(i*3)));poly(['#807896','#535a77','#24455b'][j],0,H,...a,w,H)}

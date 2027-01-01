@@ -15,8 +15,8 @@ gl_FragColor=vec4(a,1.);
 }`}))
 scene.add(sky)
 let cube=new T.BoxGeometry,cone=new T.CylinderGeometry(.02,.5,1,9),tube=new T.CylinderGeometry(.5,.5,1,20)
-function car(color){
-let g=new T.Group;scene.add(g)
+function car(color,model=0){
+let g=new T.Group;g.model=model;scene.add(g)
 function part(x,y,z,w,h,l,c,geo=cube,rot=0,lit=false){
 let m=new T.Mesh(geo,lit?new T.MeshBasicMaterial({color:c}):new T.MeshPhongMaterial({color:c,shininess:55,specular:0x555566}))
 m.position.set(x,y,z);m.scale.set(w,h,l);m.rotation.x=rot;g.add(m);return m}
@@ -29,23 +29,44 @@ let geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttr
 let m=part(0,0,0,1,1,1,col,geo);m.material.side=T.DoubleSide}
 hull([[-2.3,.94,.35,.53],[-1.55,1.09,.64,.83],[-.55,1,.58,.79],[.6,1.04,.64,.84],[1.45,1.14,.64,.99],[2.2,1.07,.56,.94]],color)
 hull([[-1.12,.94,.66,.74],[-.26,.84,.81,1.3],[.51,.86,.82,1.32],[1.64,.98,.78,.91]],glass)
-part(0,1.313,.14,1.44,.052,.85,color)
+if(model===1){
+ part(0,1.03,.52,1.59,.74,1.71,glass)
+ part(0,1.41,.5,1.66,.08,1.9,color)
+ part(0,1.07,1.49,1.64,.56,.47,glass,cube,-.33)
+ part(0,1.425,1.42,1.95,.065,.38,dark)
+ part(0,.96,1.87,1.8,.19,.57,color)
+ for(let side of [-1,1]){
+  part(.82*side,1.1,1.48,.08,.69,.14,color,cube,-.38)
+  part(.62*side,1.49,.32,.07,.08,1.3,dark)
+  part(1.11*side,.28,1.88,.24,.4,.06,dark)
+ }
+}else{
+ part(0,1.313,.14,1.44,.052,.85,color)
+ if(model===2)for(let side of [-1,1]){
+  part(.18*side,1.345,.14,.23,.02,.85,dark)
+  part(.18*side,.99,1.89,.23,.04,.66,dark,cube,.06)
+  part(.18*side,.84,2.235,.23,.19,.02,dark)
+ }
+}
 part(0,.47,0,1.95,.48,4.38,color);part(0,.23,0,2.07,.13,4.52,dark)
 part(0,.76,2.16,2.1,.36,.14,color);part(0,.67,2.24,2.04,.234,.045,dark)
 part(0,.71,2.272,1.95,.036,.026,0xff163c,cube,0,true)
 part(0,.345,2.2,1.8,.25,.16,dark)
 part(0,.443,2.29,.44,.155,.02,0xe6e4dc)
-part(0,1.145,2,2.29,.055,.28,dark,cube,-.09)
+if(model===0)part(0,1.145,2,2.29,.055,.28,dark,cube,-.09)
+if(model===2)part(0,1.014,2.14,2.12,.055,.17,dark,cube,-.12)
 for(let i=-3;i<=3;i++)part(i*.14,.23,2.25,.032,.15,.24,dark,cube,.2)
-for(let i=0;i<5;i++)part(0,1.25-i*.055,.8+i*.153,1.29,.045,.07,dark)
+if(!model)for(let i=0;i<5;i++)part(0,1.25-i*.055,.8+i*.153,1.29,.045,.07,dark)
 g.fire=[];g.spokes=[];g.lamps=[]
 for(let s of [-1,1]){
-part(.62*s,1.02,1.96,.055,.24,.12,dark)
+if(!model)part(.62*s,1.02,1.96,.055,.24,.12,dark)
 part(1.01*s,.48,0,.09,.45,1.86,color)
 part(1.052*s,.48,.48,.03,.32,.58,dark,cube,-.2)
 part(.82*s,1.07,1.07,.13,.094,1.34,color,cube,.34)
 part(1.06*s,.95,-.59,.27,.105,.19,color)
-for(let i=0;i<3;i++)g.lamps.push(part(s*(.62+i*.139),.677,2.277,.086,.142,.032,0xff2541,cube,0,true));for(let light of g.lamps)light.rotation.z=-.32*Math.sign(light.position.x)
+if(model===1)g.lamps.push(part(s*.91,.77,2.286,.115,.33,.03,0xff2541,cube,0,true))
+else if(model===2)for(let offset of [.58,.87])g.lamps.push(part(s*offset,.662,2.284,.196,.04,.196,0xff2541,tube,1.571,true))
+else for(let i=0;i<3;i++)g.lamps.push(part(s*(.62+i*.139),.677,2.277,.086,.142,.032,0xff2541,cube,0,true));if(!model)for(let light of g.lamps)light.rotation.z=-.32*Math.sign(light.position.x)
 for(let z of [-1.45,1.46]){
 for(let [x,d,w,c] of [[.97,.81,.32,0x090a0e],[1.136,.56,.02,0x79808c],[1.15,.45,.02,dark]]){
 let m=part(s*x,.409,z,d,w,d,c,tube);m.rotation.z=Math.PI/2}
@@ -57,7 +78,19 @@ g.fire.push(part(s*x,.356,2.87,.21,1.2,.21,0x48eaff,cone,1.571,true))}
 }
 let shadow=part(0,.016,0,2.5,.018,4.68,0x101322,cube,0,true);shadow.material.transparent=true;shadow.material.opacity=.69
 return g}
-let player=car(0xffb600),bots=[0xf73549,0x18aeff,0xeeeeff,0x9829ff].map(car)
+function chooseCar(i){
+ if(i!==carId){
+  scene.remove(player)
+  for(let part of player.children){
+   part.material.dispose()
+   if(![cube,tube,cone].includes(part.geometry))part.geometry.dispose()
+  }
+  carId=i;player=car(cars[i].paint,i)
+  try{localStorage.setItem('lampangCar',i)}catch{}
+ }
+ garageLabel()
+}
+let player=car(cars[carId].paint,carId),bots=[0xf73549,0x18aeff,0xeeeeff,0x9829ff].map((paint,i)=>car(paint,[2,1,0,0][i]))
 let world=new T.Group;scene.add(world)
 let id=0,len,seed,mode='menu',portrait
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -206,7 +239,7 @@ function place(g,t,offset,angle=0){
 g.position.set(road(t)+offset,0,-t);g.rotation.y=yaw(t)+angle;g.fire.forEach(f=>f.visible=g===player&&boost)}
 function draw(){
 let p=portrait
-if(mode==='menu'||mode==='grid'){
+if(!['hud','pause','end'].includes(mode)){
 player.rotation.set(0,0,0);place(player,0,0)
 camera.position.set(p?3.45:4.45,p?2.55:2.21,p?6.55:5.24)
 camera.fov=p?74: 46;camera.lookAt(p?0:-2.43,p?1.88:1.29,p?0:1.35)
@@ -219,11 +252,11 @@ for(let m of player.lamps)m.material.color.set(keys.B||keys.H?0xffddd0:0xff2541)
 camera.position.set(road(d-7.1)+x*.77,3.48+shock*.13*S(elapsed*93),-d+7.1)
 camera.lookAt(road(d+11)+x*.53,1.05,-d-11);camera.fov=(p?74:57)+v*.08+(boost?7:0)}
 for(let m of world.children)if(m.isInstancedMesh){if(!m.boundingSphere)m.computeBoundingSphere();m.visible=Math.abs(m.boundingSphere.center.z-camera.position.z)<400}sky.position.copy(camera.position);camera.updateProjectionMatrix();renderer.render(scene,camera);effects()}
-function showScreen(m){mode=m;$('weather').hidden=m!=='menu';for(let a of ['menu','hud','grid','pause','end'])$(a).hidden=a!==m
+function showScreen(m){mode=m;$('nav').hidden=['grid','cup','garage','end','pause'].includes(m);$('weather').hidden=m!=='menu';for(let a of ['menu','hud','grid','pause','end','cup','garage'])$(a).hidden=a!==m
 $('shade').hidden=m!=='menu';$('stopBtn').hidden=m!=='hud'
 if(m!=='hud'){clearKeys();keys={};if(gain)gain.gain.value=0}}
 function select(n){
-id=(n+13)%13;weatherButton();showScreen('menu');boost=false;bots.forEach(b=>b.visible=false);build()
+round=-1;garageLabel();id=(n+13)%13;weatherButton();showScreen('menu');boost=false;bots.forEach(b=>b.visible=false);build()
 $('district').innerHTML=names[id]+' '+medal(id)+'<span>'+String(id+1).padStart(2,'0')+' / 13　·　'+routes[id]+'　·　'+(len/1000).toFixed(1)+' กม.</span>';draw()}
 $('prev').onclick=()=>select(id-1);$('next').onclick=()=>select(id+1)
 $('district').onclick=()=>{showScreen('grid');$('list').replaceChildren()
@@ -232,11 +265,21 @@ $('back').onclick=()=>showScreen('menu')
 function start(){
 resetDynamics();peakSpeed=0;d=v=x=vx=0;elapsed=-3;boost=false;fuel=100;keys={}
 bots.forEach((b,i)=>{b.speed=b.lateralSpeed=b.planAt=0;b.visible=true;b.t=5+Math.floor(i/2)*8;b.lane=i%2?4.6:-4.6;b.finish=0;place(b,b.t,b.lane)})
+$('cupStage').textContent=round<0?'':'CUP　'+(round+1)+'/13'
+$('earned').textContent=''
+$('retry').hidden=round>=0
+$('advance').textContent=round>=0?'ดูตารางคะแนน ❯':'สนามถัดไป ❯'
 $('track').textContent=names[id]+(wet?' • ฝน':'');showScreen('hud');tick(0);instruments()}
-$('start').onclick=start
+$('start').onclick=()=>{round=-1;start()}
+$('garageBtn').onclick=()=>openGarage(false)
+$('tourBtn').onclick=openTour
+$('cupCar').onclick=()=>openGarage(true)
+$('cupGo').onclick=beginRound
+$('exitGarage').onclick=()=>fromTour?openTour():select(id)
+$('exitCup').onclick=()=>select(id)
 document.querySelectorAll('.home').forEach(e=>e.onclick=()=>select(id))
 document.querySelectorAll('.again').forEach(e=>e.onclick=start)
-$('advance').onclick=()=>{select(id+1);start()}
+$('advance').onclick=()=>{if(round>=0)return openTour();select(id+1);start()}
 function pause(){if(mode==='hud')showScreen('pause');clearKeys()}
 $('stopBtn').onclick=pause;$('resume').onclick=()=>showScreen('hud')
 window.onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
@@ -263,7 +306,7 @@ dynamics(dt);opponents(dt,t);peakSpeed=Math.max(peakSpeed,v)
 }
 function instruments(){
 let t=Math.max(0,elapsed)
-let advice=ahead(d,v)
+let advice=ahead(d,v,cars[carId])
 $('feedback').textContent=drifting?'DRIFT  '+Math.floor(driftChain)+' m':elapsed<0&&wet?'ถนนเปียก • เบรกให้เร็วขึ้น':''
 
 $('advice').textContent=elapsed<0?'เร่งอัตโนมัติ':advice.peak&&v>advice.limit+1?(advice.peak>0?'↱ ขวา':'↰ ซ้าย')+' • เบรก '+Math.round(advice.limit*3.6):slip>.24?'ยางลื่น':boost?'NITRO':''
@@ -273,11 +316,12 @@ let rank=1+bots.filter(b=>b.t>d||b.finish).length
 $('rank').textContent=rank;$('km').textContent=Math.round(v*3.6);$('fuel').value=fuel;$('prog').value=d/len;$('clock').textContent=t.toFixed(2)+' s'
 $('count').textContent=elapsed<0?Math.ceil(-elapsed):t<.75?'GO!':''
 if(sound){gain.gain.value=.052;osc.frequency.value=52+v*1.6+(v%15)*3+(boost?60:0)}
-if(d>=len){
+if(d>=len&&mode==='hud'){
+recordRound(rank)
 showScreen('end');$('result').textContent=names[id]+'　อันดับ '+rank+' / 5'
 let best=t,awardKey=(wet?'wet':'dry')+id
 medals[awardKey]=Math.min(medals[awardKey]||5,rank)
-$('details').innerHTML=(wet?'ถนนเปียก':'ถนนแห้ง')+' · สูงสุด '+Math.round(peakSpeed*3.6)+' กม./ชม.<br>ดริฟต์ '+Math.floor(driftMeters)+' ม.　ไนโตร +'+Math.round(driftBonus)+'%'
+$('details').innerHTML=cars[carId].name+' · '+(wet?'ถนนเปียก':'ถนนแห้ง')+' · สูงสุด '+Math.round(peakSpeed*3.6)+' กม./ชม.<br>ดริฟต์ '+Math.floor(driftMeters)+' ม.　ไนโตร +'+Math.round(driftBonus)+'%'
 try{localStorage.rushAwards=JSON.stringify(medals);let k=recordKey();best=Math.min(t,+localStorage[k]||Infinity);localStorage[k]=best}catch{}
 $('record').textContent='เวลา '+t.toFixed(2)+' วิ　ดีที่สุด '+best.toFixed(2)+' วิ'}}
 let last=0

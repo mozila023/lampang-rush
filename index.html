@@ -76,14 +76,93 @@ nav{top:2%}#time{top:3%;left:30%}.pad{gap:5px}
  .panel{margin-top:1vh}.panel button{padding:6px 10px}
 }
 @media(max-height:350px){#hero{top:2%}h1{font-size:12vh}#stats small{display:none}#map{height:65px}}
+#extras{position:absolute;bottom:7%;right:4vw;display:flex;gap:8px}
+#extras button{font-size:15px;min-height:50px;padding:8px 14px;background:#071426e8}
+#extras #garageBtn{font-size:14px}#extras #tourBtn{background:#f5fbff;color:#041731}
+#garageBtn i,#standings i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
+#garage,#cup{overflow:auto;text-align:center;background:linear-gradient(145deg,#122744f7,#040c1cf7);padding:clamp(14px,4vh,46px) 5vw 28px;z-index:6}
+#garage,#cup,#garage *,#cup *,#end,#end *,#pause,#pause *{touch-action:pan-y}
+#garage h2,#cup h2{font-size:clamp(21px,3vw,34px);margin:3px 0 10px}
+#fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:930px;margin:3vh auto}
+.vehicle{padding:18px;text-align:left;border-radius:19px;background:linear-gradient(#162d47,#081322);font-size:14px}
+.vehicle.chosen{box-shadow:inset 0 0 0 2px var(--paint)}
+.vehicle b{font:italic 950 clamp(16px,2.1vw,23px) Arial;color:var(--paint)}
+.vehicle .profile{display:block;width:100%;height:auto;color:var(--paint);stroke:none;margin:16px 0}
+.vehicle span{color:#b4cbe2;font-size:13px}
+.vehicle p{min-height:3em;margin:6px 0}
+.spec{font-size:12px;color:#cee1f4}
+.spec em{float:right;color:white;font-style:normal}
+.gauge{background:#2a3d53;height:5px;margin:4px 0 12px;border-radius:6px;overflow:hidden}
+.gauge div{background:var(--paint);height:100%}
+.vehicle .use{display:block;padding:8px;margin-top:16px;border-radius:9px;text-align:center;background:var(--paint);color:#071322;font-size:15px}
+#cupNext,#earned,#cupStage{color:#ffe473}
+#cupStage{display:block;font:italic 900 12px Arial}
+#cupStage:empty{display:none}
+#standings,#cup details{max-width:620px;margin:13px auto}
+#standings>div,#stages li{display:flex;gap:9px;align-items:center;text-align:left;font-size:15px;padding:8px 15px;background:#20375199;margin:3px 0;border-radius:9px}
+#standings .mine{background:#ffdf2420;box-shadow:inset 3px 0 #ffdf24;color:#ffdf24}
+#standings b:last-child{width:84px;text-align:right}
+#standings em,#stages em{margin-left:auto;font-size:13px;color:#a6bfd5;font-style:normal}
+#cup summary{cursor:pointer;color:#a7e6ff;padding:8px}
+#stages{padding:0}#stages strong{font-size:14px;width:44px;text-align:right}
+#stages .nextRound{color:#ffdf24}
+#cupSave,#rules{font-size:13px;color:#b4cbe2;margin:6px 0}
+#cup button{margin:3px}
+#advance{background:#ffdf24;color:#0c1930}
+#end .panel{max-width:510px}
+@media(orientation:portrait){
+ #extras{left:5vw;right:5vw;bottom:calc(4% + 142px)}
+ #extras button{font-size:14px;padding:6px;flex:1;min-height:44px}
+ #fleet{grid-template-columns:1fr;max-width:450px;gap:10px}
+ .vehicle{padding:14px;position:relative}
+ .vehicle .profile{position:absolute;top:13px;right:12px;width:39%;margin:0}
+ .vehicle span{display:block;margin-top:4px}
+ .vehicle p{margin:10px 0;min-height:0}
+ .vehicle .use{margin-top:8px}
+ .gauge{margin-bottom:5px}
+ #hero{top:11%}h1{font-size:min(15vw,8vh)}
+ #standings>div,#stages li{font-size:14px;padding:7px 9px;gap:5px}
+ #cup button{padding:9px 10px;font-size:14px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ #extras{bottom:4%;gap:5px}
+ #extras button{font-size:13px;min-height:41px;padding:6px 10px}
+ .vehicle{padding:10px;font-size:12px}.vehicle .profile{margin:3px auto;width:80%}
+ .vehicle p{margin:2px 0;min-height:2.5em}.vehicle .use{margin-top:3px;padding:4px}
+ .gauge{margin:1px 0 4px}
+ #fleet{margin:6px auto;gap:7px}
+ #garage,#cup{padding:6px 3vw 12px}
+ #garage h2,#cup h2{font-size:19px;margin:0}
+ #garage small,#cup small{display:none}
+ #standings>div{padding:3px 15px;font-size:14px}
+ #standings,#cup details{margin:6px auto}
+ #cup button,#garage>button{padding:6px 12px}
+ #cup summary{padding:2px}
+}
+@media(orientation:landscape) and (max-width:690px){
+ #extras{flex-direction:column}
+ #extras button{min-height:40px}
+}
 </style>
 <canvas id="fx"></canvas><div id="shade"></div>
-<nav><button id="weather" aria-pressed="false" title="สลับสภาพถนน"></button><button id="audioBtn" aria-label="เสียง"></button><button id="full" aria-label="เต็มจอ"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V31H15M9 21H3V15"/></svg></button><button id="stopBtn" hidden>Ⅱ</button></nav>
-<section id="menu"><div id="hero"><small>/// &nbsp; THAILAND &nbsp; · &nbsp; 52　 /　 V3</small><h1>LAMPANG<br><b>RUSH</b></h1></div>
-<div id="pick"><button id="prev">‹</button><button id="district"></button><button id="next">›</button><button class="yellow" id="start">เริ่มแข่ง　❯❯</button></div></section>
+<nav id="nav"><button id="weather" aria-pressed="false" title="สลับสภาพถนน"></button><button id="audioBtn" aria-label="เสียง"></button><button id="full" aria-label="เต็มจอ"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="stopBtn" hidden>Ⅱ</button></nav>
+<section id="menu"><div id="hero"><small>/// &nbsp; THAILAND &nbsp; · &nbsp; 52　 /　 V4</small><h1>LAMPANG<br><b>RUSH</b></h1></div>
+<div id="pick"><button id="prev">‹</button><button id="district"></button><button id="next">›</button><button class="yellow" id="start">แข่งเดี่ยว　❯❯</button></div>
+<div id="extras"><button id="garageBtn" title="เลือกรถ"></button><button id="tourBtn"></button></div></section>
+<section id="garage" hidden>
+<small>GARAGE　 /　 03</small><h2>เลือกรถ</h2>
+<div id="fleet"></div><button id="exitGarage">กลับ</button></section>
+<section id="cup" hidden>
+<small>LAMPANG CUP　 /　 13</small>
+<h2 id="cupTitle"></h2><div id="cupNext"></div>
+<div id="standings"></div>
+<p id="rules">อันดับ 1–5 ได้ 10 · 7 · 5 · 3 · 1 คะแนน ตามลำดับ</p>
+<button id="cupCar"></button><button id="cupGo" class="yellow"></button><button id="exitCup">กลับ</button>
+<details><summary>ตารางแข่งทั้ง 13 สนาม</summary><ol id="stages"></ol></details>
+<p id="cupSave"></p></section>
 <section id="grid" hidden><h2>เลือกสนาม</h2><div id="list"></div><button id="back">กลับ</button></section>
-<section id="hud" hidden><div id="stats"><strong id="rank"></strong> / 5<br><span id="track"></span><div id="load"><div id="grip"></div></div><small>แรงยึดเกาะที่ใช้</small><canvas id="map" width="200" height="220" aria-label="แผนที่โค้งล่วงหน้า"></canvas></div><div id="time"><span id="clock"></span><progress id="prog" max="1"></progress><span id="advice"></span></div><div id="speed"><strong id="km"></strong> KM/H<progress id="fuel" max="100"></progress></div><div id="feedback"></div><div id="count"></div>
+<section id="hud" hidden><div id="stats"><span id="cupStage"></span><strong id="rank"></strong> / 5<br><span id="track"></span><div id="load"><div id="grip"></div></div><small>แรงยึดเกาะที่ใช้</small><canvas id="map" width="200" height="220" aria-label="แผนที่โค้งล่วงหน้า"></canvas></div><div id="time"><span id="clock"></span><progress id="prog" max="1"></progress><span id="advice"></span></div><div id="speed"><strong id="km"></strong> KM/H<progress id="fuel" max="100"></progress></div><div id="feedback"></div><div id="count"></div>
 <div class="pad" style="left:4%"><button id="L">❮</button><button id="R">❯</button></div><div class="pad" style="right:4%"><button id="H" class="txt">ดริฟต์</button><button id="B" class="txt">เบรก</button><button class="yellow txt" id="N">NITRO</button></div></section>
 <section id="pause" hidden><div class="panel"><h2>พักเกม</h2><p>กดดริฟต์พร้อมเลี้ยวเพื่อเติมไนโตร<br>ปล่อยก่อนออกจากโค้งเพื่อให้รถตั้งตรง</p><button class="yellow" id="resume">เล่นต่อ</button><button class="again">เริ่มใหม่</button><button class="home">เลือกสนาม</button></div></section>
-<section id="end" hidden><div class="panel"><small>FINISH</small><h2 id="result"></h2><div id="details"></div><p id="record"></p><button class="yellow again">แข่งอีกครั้ง</button><button class="home">เลือกสนาม</button><button id="advance">สนามถัดไป ❯</button></div></section>
-<script src="three.min.js"></script><script src="lite.js?v=3"></script><script src="physics.js?v=3"></script><script src="race.js?v=3"></script></html>
+<section id="end" hidden><div class="panel"><small>FINISH</small><h2 id="result"></h2><div id="earned"></div><div id="details"></div><p id="record"></p><button id="retry" class="yellow again">แข่งอีกครั้ง</button><button class="home">เลือกสนาม</button><button id="advance">สนามถัดไป ❯</button></div></section>
+<script src="three.min.js"></script><script src="tour.js?v=4"></script><script src="lite.js?v=4"></script><script src="physics.js?v=4"></script><script src="race.js?v=4"></script></html>

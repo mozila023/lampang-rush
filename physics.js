@@ -1,6 +1,6 @@
 // Road frame: metres, seconds, positive right. Assisted steering aims for a
 // lateral velocity. Tyre forces remain limited even with assistance active.
-const mass=1410,gravity=9.81,stepTime=1/120
+const gravity=9.81,stepTime=1/120
 let wet=false,driftAngle=0,drifting=false,driftMeters=0,driftChain=0,driftBonus=0
 let steering,roll,pitch,rollRate,pitchRate,shock,slip,heading,gripUsed,accumulator=0
 function resetDynamics(){
@@ -11,30 +11,32 @@ function curvature(s){
  const a=road(s-2),b=road(s+2)
  return (a+b-2*road(s))/(4*Math.pow(1+((b-a)/4)**2,1.5))
 }
-function ahead(s,speed){
- let peak=0,limit=81
+function ahead(s,speed,car){
+ const factor=car?car.grip*(wet?car.rain/.71:1):1
+ let peak=0,limit=car?car.top:81
  for(let i=0;i<=120;i+=10){
   let k=curvature(s+i)
-  let safe=Math.sqrt((wet?6.1:8.9)/(Math.abs(k)+.00001)+2*(wet?5:7)*Math.max(0,i-8))
+  let safe=Math.sqrt(factor*(wet?6.1:8.9)/(Math.abs(k)+.00001)+2*(wet?5:7)*Math.max(0,i-8))
   if(safe<limit){limit=safe;peak=k}
  }
  return {limit,peak}
 }
 function dynamics(dt){
+ const car=cars[carId],mass=car.mass
  let input=Number(!!keys.R)-Number(!!keys.L)
- steering+=(input-steering)*(1-Math.exp(-dt*(input?6:9)))
+ steering+=(input-steering)*(1-Math.exp(-dt*(input?6*car.steer:9)))
  const hand=keys.H&&!keys.B&&v>4
  const yawTarget=hand?steering*clamp((v-5)/20,0,1)*(wet?.51:.40):0
  driftAngle+=(yawTarget-driftAngle)*(1-Math.exp(-dt*(hand?5:wet?2.9:4.6)))
  boost=!!keys.N&&fuel>0&&!keys.B&&!keys.H
  fuel=clamp(fuel+dt*(boost?-25:keys.N?0:5),0,100)
  const k=curvature(d),bend=v*v*k
- const tyre=(wet?.71:1)*(hand?.76:1)*(Math.abs(x)>6.1?.72:1.1)*(gravity+.00039*v*v)
+ const tyre=car.grip*(wet?car.rain:1)*(hand?.76:1)*(Math.abs(x)>6.1?.72:1.1)*(gravity+.00039*v*v)
  const drag=(.43*v*v+mass*.014*gravity)/mass
- const drive=Math.min(8.6,229000/(mass*Math.max(1,v)))+(boost?6.2:0)
- const demand=bend+(steering*Math.min(v*.52,6.7)-vx)*(wet?2.95:3.7)+driftAngle*v*.33
+ const drive=Math.min(car.launch,car.power/(mass*Math.max(1,v)))+(boost?6.2:0)
+ const demand=bend+(steering*Math.min(v*.52,6.7*car.steer)-vx)*(wet?2.95:3.7)+driftAngle*v*.33
  // Combined braking/traction and cornering force, with lateral priority under power.
- const brake=keys.B?Math.min(10.2,tyre*.86):hand?tyre*.42:0
+ const brake=keys.B?Math.min(10.2*car.grip,tyre*.86):hand?tyre*.42:0
  const latMax=Math.sqrt(Math.max(0,tyre*tyre-brake*brake))
  const lateral=clamp(demand,-latMax,latMax)
  const traction=Math.sqrt(Math.max(0,tyre*tyre-lateral*lateral))
@@ -44,7 +46,7 @@ function dynamics(dt){
  gripUsed=Math.hypot(lateral,longitudinal)/tyre
  slip+=(clamp(scrub/10,0,1)-slip)*dt*7
  let old=v
- v=clamp(v+dt*ax,0,81)
+ v=clamp(v+dt*ax,0,car.top)
  vx=clamp(vx+(lateral-bend)*dt,-v*.55,v*.55)
  x+=vx*dt
  // Earn boost for a sustained slide. Wall contact breaks the chain.
@@ -68,20 +70,35 @@ function dynamics(dt){
  roll+=dt*rollRate;pitch+=dt*pitchRate
  heading+=(Math.atan2(vx,Math.max(v,7))+driftAngle+steering*.055+slip*steering*.09-heading)*dt*9
 }
-function opponents(dt,t){
+// Red is a power car, blue runs rain tyres, white carries corner speed,
+// purple uses a balanced setup. All four use the same road preview.
+const rivals=[
+ {launch:7.9,power:216,max:73,corner:.99,rain:.78},
+ {launch:8.6,power:176,max:60,corner:1.06,rain:.98},
+ {launch:8.1,power:187,max:62,corner:1.16,rain:.85},
+ {launch:7.7,power:204,max:67,corner:1.07,rain:.87}
+]
+function opponents(dt,t,contact=true){
  for(let i=0;i<bots.length;i++){
-  let b=bots[i];if(b.finish)continue
+  let b=bots[i],spec=rivals[i];if(b.finish)continue
   if(t>=b.planAt){
-   b.target=Math.min((wet?.89:1)*(47+i*5+id*.15),ahead(b.t,b.speed).limit*(.88+i*.067))
+   const routeFit=1+.045*S(1.7*id+1.6*i)+.012*C(.72*t+i)
+   const target=spec.max*(wet?spec.rain:1)
+   const corner=spec.corner*(wet?spec.rain/.88:1)
+   b.target=routeFit*Math.min(target,ahead(b.t,b.speed).limit*corner)
    b.planAt=t+.12
   }
-  b.speed+=clamp(b.target-b.speed,-(wet?6.1:8.3)*dt,Math.min((wet?.78:1)*(6.4+i*.72),(145+i*9)/(b.speed+1))*dt)
+  b.speed+=clamp(b.target-b.speed,-(wet?6.1:8.3)*dt,Math.min(spec.launch*(wet?spec.rain:1),spec.power/(b.speed+1))*dt)
   b.t+=b.speed*dt/Math.hypot(1,(road(b.t+1)-road(b.t-1))*.5)
-  const target=(i%2?1:-1)*(3.3+1.55*S(t*.39+i*2))
+  let target=(i%2?1:-1)*(3.3+1.55*S(t*.39+i*2))
+  // Stagger cars on the same side and leave room for a faster car to pass.
+  for(let other of bots)if(other!==b&&!other.finish&&other.t>b.t&&other.t-b.t<22&&Math.abs(other.lane-target)<2.4){
+   target=other.lane+(Math.abs(other.lane)>3?-1:1)*Math.sign(other.lane||1)*2.65
+  }
   b.lateralSpeed+=((target-b.lane)*4-b.lateralSpeed*4)*dt
   b.lane=clamp(b.lane+b.lateralSpeed*dt,-6.8,6.8)
   let dz=b.t-d,dx=x-b.lane
-  if(Math.abs(dz)<4.48&&Math.abs(dx)<2.16){
+  if(contact&&Math.abs(dz)<4.48&&Math.abs(dx)<2.16){
    if(4.48-Math.abs(dz)<2.16-Math.abs(dx)){
     let sign=dz>=0?1:-1,hit=Math.max(0,(v-b.speed)*sign)
     v=Math.max(0,v-sign*.57*hit);b.speed=Math.max(0,b.speed+sign*.57*hit)
