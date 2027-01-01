@@ -1,0 +1,58 @@
+<!doctype html><html lang="th"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Lampang Rush</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#14263c;color:white;font:bold 16px Arial,sans-serif;overflow:hidden}
+canvas,section,#shade{position:fixed;inset:0;width:100%;height:100%}
+#shade{background:linear-gradient(90deg,#030d21cc,transparent 62%),linear-gradient(0deg,#02071dbb,transparent 35%)}
+button{border:none;color:white;background:#06152bc9;font:inherit;cursor:pointer;border-radius:12px;padding:10px 17px;box-shadow:inset 0 0 0 1px #ffffff36}
+button:active,.held{background:#fff6;color:#ffe634}
+.yellow{background:#ffdf24;color:#0b1223;font-weight:1000}
+nav{position:fixed;top:max(4vh,env(safe-area-inset-top));right:4vw;display:flex;gap:8px;z-index:4}
+nav button{width:44px;height:44px;padding:8px}
+svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2}
+#hero{position:absolute;left:6vw;top:11%;transform:skew(-10deg)}
+h1{font:1000 min(10vw,16vh)/.83 Arial;letter-spacing:-.065em;margin:2vh 0;text-shadow:0 5px 15px #03102c55;-webkit-text-stroke:.035em}
+h1 b{color:#ffdf24;font-size:1.28em;letter-spacing:-.075em}
+small{letter-spacing:3px;font-size:11px;color:#ffeb76}
+#pick{position:absolute;bottom:7%;left:5vw;width:min(355px,43vw);display:grid;grid-template-columns:48px auto 48px;gap:5px}
+#pick button{padding:7px 0;font-size:24px}
+#pick #district{font-size:18px;line-height:1.35}
+#district span{font:12px Arial;color:#d2e3f3;display:block}
+#start{grid-column:1/4;margin-top:5px;min-height:48px}
+#grid,#pause,#end{background:#030d20dd;backdrop-filter:blur(9px);text-align:center;overflow:auto;touch-action:pan-y;padding:5vh 5vw}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:2vh auto;max-width:850px}
+#grid *{touch-action:pan-y}
+.panel{margin:12vh auto 0;max-width:400px}
+.panel button{margin:5px}
+#stats,#speed,#time,#count{position:absolute;text-shadow:0 2px 6px #06132b;font-style:italic}
+#stats{left:4%;top:5%}strong{font-size:34px}
+#speed{right:4%;bottom:28%;text-align:right}
+#time{top:5%;left:50%;transform:translateX(-50%);text-align:center;width:28%}
+meter,progress{display:block;width:100%;accent-color:#ffdf24}
+#count{top:31%;width:100%;text-align:center;font-size:12vh;color:#ffdf24}
+.pad{position:absolute;bottom:max(5%,env(safe-area-inset-bottom));display:flex;gap:10px}
+.pad button{width:clamp(62px,10vw,100px);height:clamp(63px,16vh,90px);font-size:28px;border-radius:24px}
+.pad .txt{font-size:16px}
+[hidden]{display:none!important}
+@media(orientation:portrait){
+#hero{top:10%;left:9%}h1{font-size:16vw}
+#pick{width:90%;bottom:4%}#speed{bottom:19%}#stats{top:9%}
+nav{top:2%}#time{top:3%;left:30%}.pad{gap:5px}
+}
+#advice{font-style:normal;font-size:14px;color:#ffeb74;display:block;margin-top:4px}
+#load{height:5px;background:#08182bcc;border-radius:9px;overflow:hidden;margin:4px 0}
+#grip{height:100%}
+#stats small{font-size:10px;letter-spacing:1px;color:white}
+@media(orientation:portrait){#time{width:44%}#stats{top:12%}}
+@media(max-height:440px){#pick button{padding:3px 0}#hero{top:4%}h1{font-size:14vh}}
+</style>
+<div id="shade"></div>
+<nav><button id="audioBtn" aria-label="เสียง"></button><button id="full" aria-label="เต็มจอ"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="stopBtn" hidden>Ⅱ</button></nav>
+<section id="menu"><div id="hero"><small>/// &nbsp; THAILAND &nbsp; · &nbsp; 52　 /　 V2</small><h1>LAMPANG<br><b>RUSH</b></h1></div>
+<div id="pick"><button id="prev">‹</button><button id="district"></button><button id="next">›</button><button class="yellow" id="start">เริ่มแข่ง　❯❯</button></div></section>
+<section id="grid" hidden><h2>เลือกสนาม</h2><div id="list"></div><button id="back">กลับ</button></section>
+<section id="hud" hidden><div id="stats"><strong id="rank"></strong> / 5<br><span id="track"></span><div id="load"><div id="grip"></div></div><small>แรงยึดเกาะที่ใช้</small></div><div id="time"><span id="clock"></span><progress id="prog" max="1"></progress><span id="advice"></span></div><div id="speed"><strong id="km"></strong> KM/H<progress id="fuel" max="100"></progress></div><div id="count"></div>
+<div class="pad" style="left:4%"><button id="L">❮</button><button id="R">❯</button></div><div class="pad" style="right:4%"><button id="B" class="txt">เบรก</button><button class="yellow txt" id="N">NITRO</button></div></section>
+<section id="pause" hidden><div class="panel"><h2>พักเกม</h2><button class="yellow" id="resume">เล่นต่อ</button><button class="again">เริ่มใหม่</button><button class="home">เลือกสนาม</button></div></section>
+<section id="end" hidden><div class="panel"><small>FINISH</small><h2 id="result"></h2><p id="record"></p><button class="yellow again">แข่งอีกครั้ง</button><button class="home">เลือกสนาม</button><button id="advance">สนามถัดไป ❯</button></div></section>
+<script src="three.min.js"></script><script src="lite.js"></script><script src="physics.js"></script><script src="race.js"></script></html>
