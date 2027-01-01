@@ -45,14 +45,45 @@ nav{top:2%}#time{top:3%;left:30%}.pad{gap:5px}
 #stats small{font-size:10px;letter-spacing:1px;color:white}
 @media(orientation:portrait){#time{width:44%}#stats{top:12%}}
 @media(max-height:440px){#pick button{padding:3px 0}#hero{top:4%}h1{font-size:14vh}}
+
+#weather{font-size:15px;width:auto;padding:6px 13px;display:flex;align-items:center;gap:7px}
+#weather[aria-pressed=true]{background:#095477;color:#c8faff}
+#weather svg{width:22px;height:22px}
+#fx{pointer-events:none}
+#map{position:static;width:clamp(86px,15vh,150px);height:clamp(82px,18vh,156px);display:block;margin-top:7px;border-radius:16px;background:#03132896;box-shadow:inset 0 0 0 1px #ffffff32}
+#score{font-size:13px;line-height:1.4;color:#ffe97d;display:block}
+#details{font-size:15px;line-height:1.7;color:#d7eaff}
+#B,#H,#N{padding:0 5px}
+#H{background:#17334cec;color:#9de6ff}
+#H.held,#N.held{background:#63e6ff;color:#12253b}
+#feedback{position:absolute;top:28%;width:100%;text-align:center;color:#93edff;text-shadow:0 2px 4px #000;font:bold italic 20px Arial}
+#speed{min-width:95px}
+#list button span{font-size:12px;display:block;margin-top:3px}
+#list button:not(.yellow) span{color:#ffdf68}
+.panel h2{margin:6px 0}
+.panel{margin-top:7vh}
+@media(orientation:portrait){
+ #hero{top:11%}#map{width:78px;height:98px}
+ .pad button{width:clamp(49px,16vw,82px);height:68px;border-radius:18px;padding:2px}
+ .pad .txt{font-size:14px}
+ #stats{font-size:14px}#time{left:25%;width:42%}#feedback{top:35%}
+}
+@media(max-height:440px){
+ #map{width:83px;height:78px}#stats{font-size:13px}strong{font-size:26px}
+ .pad button{height:56px;width:clamp(55px,9vw,85px);border-radius:18px}
+ #feedback{top:31%}
+ #pick{bottom:4%}#pick #district{font-size:16px}#start{min-height:41px}
+ .panel{margin-top:1vh}.panel button{padding:6px 10px}
+}
+@media(max-height:350px){#hero{top:2%}h1{font-size:12vh}#stats small{display:none}#map{height:65px}}
 </style>
-<div id="shade"></div>
-<nav><button id="audioBtn" aria-label="เสียง"></button><button id="full" aria-label="เต็มจอ"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="stopBtn" hidden>Ⅱ</button></nav>
-<section id="menu"><div id="hero"><small>/// &nbsp; THAILAND &nbsp; · &nbsp; 52　 /　 V2</small><h1>LAMPANG<br><b>RUSH</b></h1></div>
+<canvas id="fx"></canvas><div id="shade"></div>
+<nav><button id="weather" aria-pressed="false" title="สลับสภาพถนน"></button><button id="audioBtn" aria-label="เสียง"></button><button id="full" aria-label="เต็มจอ"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V31H15M9 21H3V15"/></svg></button><button id="stopBtn" hidden>Ⅱ</button></nav>
+<section id="menu"><div id="hero"><small>/// &nbsp; THAILAND &nbsp; · &nbsp; 52　 /　 V3</small><h1>LAMPANG<br><b>RUSH</b></h1></div>
 <div id="pick"><button id="prev">‹</button><button id="district"></button><button id="next">›</button><button class="yellow" id="start">เริ่มแข่ง　❯❯</button></div></section>
 <section id="grid" hidden><h2>เลือกสนาม</h2><div id="list"></div><button id="back">กลับ</button></section>
-<section id="hud" hidden><div id="stats"><strong id="rank"></strong> / 5<br><span id="track"></span><div id="load"><div id="grip"></div></div><small>แรงยึดเกาะที่ใช้</small></div><div id="time"><span id="clock"></span><progress id="prog" max="1"></progress><span id="advice"></span></div><div id="speed"><strong id="km"></strong> KM/H<progress id="fuel" max="100"></progress></div><div id="count"></div>
-<div class="pad" style="left:4%"><button id="L">❮</button><button id="R">❯</button></div><div class="pad" style="right:4%"><button id="B" class="txt">เบรก</button><button class="yellow txt" id="N">NITRO</button></div></section>
-<section id="pause" hidden><div class="panel"><h2>พักเกม</h2><button class="yellow" id="resume">เล่นต่อ</button><button class="again">เริ่มใหม่</button><button class="home">เลือกสนาม</button></div></section>
-<section id="end" hidden><div class="panel"><small>FINISH</small><h2 id="result"></h2><p id="record"></p><button class="yellow again">แข่งอีกครั้ง</button><button class="home">เลือกสนาม</button><button id="advance">สนามถัดไป ❯</button></div></section>
-<script src="three.min.js"></script><script src="lite.js"></script><script src="physics.js"></script><script src="race.js"></script></html>
+<section id="hud" hidden><div id="stats"><strong id="rank"></strong> / 5<br><span id="track"></span><div id="load"><div id="grip"></div></div><small>แรงยึดเกาะที่ใช้</small><canvas id="map" width="200" height="220" aria-label="แผนที่โค้งล่วงหน้า"></canvas></div><div id="time"><span id="clock"></span><progress id="prog" max="1"></progress><span id="advice"></span></div><div id="speed"><strong id="km"></strong> KM/H<progress id="fuel" max="100"></progress></div><div id="feedback"></div><div id="count"></div>
+<div class="pad" style="left:4%"><button id="L">❮</button><button id="R">❯</button></div><div class="pad" style="right:4%"><button id="H" class="txt">ดริฟต์</button><button id="B" class="txt">เบรก</button><button class="yellow txt" id="N">NITRO</button></div></section>
+<section id="pause" hidden><div class="panel"><h2>พักเกม</h2><p>กดดริฟต์พร้อมเลี้ยวเพื่อเติมไนโตร<br>ปล่อยก่อนออกจากโค้งเพื่อให้รถตั้งตรง</p><button class="yellow" id="resume">เล่นต่อ</button><button class="again">เริ่มใหม่</button><button class="home">เลือกสนาม</button></div></section>
+<section id="end" hidden><div class="panel"><small>FINISH</small><h2 id="result"></h2><div id="details"></div><p id="record"></p><button class="yellow again">แข่งอีกครั้ง</button><button class="home">เลือกสนาม</button><button id="advance">สนามถัดไป ❯</button></div></section>
+<script src="three.min.js"></script><script src="lite.js?v=3"></script><script src="physics.js?v=3"></script><script src="race.js?v=3"></script></html>
