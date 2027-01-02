@@ -32,14 +32,27 @@ void main(){
  }
  float streak=smoothstep(.96,1.,cos(wp.z*.49+r.x*6.))*smoothstep(.02,.12,h)*(1.-smoothstep(.12,.32,h));
  env+=vec3(.6,.84,1.)*streak;
+ // GGX clearcoat above metallic paint with a Schlick Fresnel term.
+ vec3 halfDir=normalize(l+e);
+ float nh=max(dot(n,halfDir),0.),nl=max(dot(n,l),0.);
+ float a2=.012,den=nh*nh*(a2-1.)+1.;
+ float D=a2/(3.14159*den*den);
+ float G=nl/(nl*.88+.12)*face/(face*.88+.12);
+ float F=.045+.955*pow(1.-max(0.,dot(halfDir,e)),5.);
+ float spec=D*G*F/(4.*max(face,.025));
  float key=dot(n,l)*.36+.78+.12*n.y;
  vec3 c=tint*key;
  if(style<.5)c=c*(.68+.19*n.y)+env*(.24+.67*fr)+tint*.12+vec3(1.,.82,.6)*pow(max(dot(r,l),0.),100.);
  else if(style<1.5)c=vec3(.015,.033,.055)+vec3(.11,.16,.24)*smoothstep(.52,.55,r.x+.4*r.z)+env*(.51+.42*fr);
  else if(style<2.5)c=tint*(key+.12)+env*(.055+fr*.22);
  else if(style<3.5)c=tint*.32+env*.83+.1;
- else c=tint+vec3(.08,.4,.23)*brakeLight;
- if(style<3.5)c*=.47+.53*smoothstep(.02,.56,wp.y);
+ else if(style<4.5)c=tint+vec3(.08,.4,.23)*brakeLight;
+ else c=tint*.45+env*(.19+.55*fr);
+ if(style<1.5||style>4.5){
+  c+=vec3(1.,.92,.76)*spec*(1.-.74*rain);
+  c+=env*.15*smoothstep(.36,.4,n.y);
+ }
+ if(style<3.5||style>4.5)c*=.47+.53*smoothstep(.02,.56,wp.y);
  gl_FragColor=vec4(mix(c,mist,smoothstep(25.,155.,length(cameraPosition-wp))),1.);
 }`
 function car(color,model=0){
@@ -245,6 +258,12 @@ function asphalt(geo,coords){
    base=mix(base*.81,reflection,(.052+.136*shine+moist*(.24+.34*pools)));
    base+=vec3(1.,.45,.11)*sunSpot*shine*.28*(1.-moist);
    float shade=sin((q.y+.72*q.x)*.52)+.58*sin(q.y*2.1+.3*q.x)+.4*sin(q.y*5.3+q.x*2.);
+   // Directional shadows from the track portals and the lamp posts.
+   float gate=abs(mod(q.y-20.+q.x*.22+195.,390.)-195.);
+   float pole=abs(mod(q.y+q.x*.35+18.,36.)-18.);
+   float penumbra=1.-smoothstep(.54,1.45,gate);
+   float post=(1.-smoothstep(.06,.25,pole))*smoothstep(-4.,7.,q.x);
+   base*=1.-(.31-.20*moist)*max(penumbra,post);
    base*=1.-smoothstep(.14,1.4,shade)*.23*smoothstep(-2.,7.,-q.x);
    gl_FragColor=vec4(mix(base,mist,1.-exp(-dist*dist*(.000042+.000051*moist))),1.);
   }`

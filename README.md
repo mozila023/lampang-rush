@@ -1,4 +1,23 @@
-# Lampang Rush V6
+# Lampang Rush V7
+
+[เล่นบนเว็บ](https://mozila023.github.io/lampang-rush/?v=7)
+
+## ภาพจากเกม V7
+
+![เมืองลำปางในเกม](sunset-v7.png)
+
+![ถนนเปียกและ Overdrive](rain-v7.png)
+
+เปิดเว็บด้วย WebGL แล้วเลือก KHELÂNG GT เพื่อใช้รถคอนเซปต์ใหม่ เกมเริ่มด้วยรถแบบเบาระหว่างโหลดโมเดลและฉากเพิ่มประมาณ 5.3 MB หากเปิดไฟล์ index.html โดยตรง เบราว์เซอร์อาจปิดกั้นไฟล์ .bin ให้ใช้ GitHub Pages หรือเว็บเซิร์ฟเวอร์ในเครื่อง ภาพใน Canvas และรถคู่แข่งยังใช้รุ่นประหยัดทรัพยากร
+
+- ขับจี้ท้ายคู่แข่งที่กำลังวิ่งในระยะ 5–27 เมตรเพื่อสะสมไนโตรเพิ่ม
+- ดริฟต์ต่อเนื่อง 8 เมตร ปล่อยปุ่มดริฟต์ แล้วกด NITRO ค้างภายใน 1.45 วินาที เมื่อมีไนโตรอย่างน้อย 15% จะเปิด OVERDRIVE ได้นานสูงสุด 1.12 วินาที
+- รัน `node check.cjs` เพื่อจำลองรถ 3 รุ่น × 13 สนาม × 2 สภาพอากาศ
+
+### Asset credits
+
+- [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick of Darmstadt Graphics Group GmbH (2024), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © 2015 Khronos Group, Khronos logo. © 2017 Khronos Group, 3D Commerce logo. Exterior adapted for KHEL?NG GT with compressed geometry, simplified materials, rotating wheels and custom aero kit. No endorsement implied.
+- Mint [Asian Shophouse Row](https://mint.gg/free-3d-models/asian-shophouse-row) and [Thai Temple](https://mint.gg/free-3d-models/thai-temple), [CC0](https://creativecommons.org/publicdomain/zero/1.0/), compressed meshes and base-color textures.
 
 [เล่นบนเว็บ](https://mozila023.github.io/lampang-rush/)
 
