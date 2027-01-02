@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const read=name=>fs.readFileSync(__dirname+'/'+name+'.js','utf8')
 const race=read('race')
-const declarations=read('tour').split('const tourRoute')[0]+read('physics')+
+const declarations=read('wang-data')+read('wang')+read('tour').split('const tourRoute')[0]+read('physics')+
  race.slice(race.indexOf('function road('),race.indexOf('function build('))
 const tests=()=>{
  function reset(){
@@ -10,6 +10,12 @@ const tests=()=>{
   keys={};d=v=x=vx=0;fuel=35;boost=false;bots=[]
  }
  function run(n){for(let i=0;i<n;i++)dynamics(stepTime)}
+ for(let i=0;i<lap;i++){
+  const p=cityPoint(i),q=cityPoint(i+1)
+  assert.deepEqual(cityPoint(i+lap),p)
+  assert(Math.abs(Math.hypot(q.x-p.x,q.z-p.z)-1)<.05)
+  assert(Math.abs(cityBend(i))*8.66<1,'no inverted road at '+i)
+ }
  reset();v=30;bots=[{t:20,lane:0,speed:30}];run(55)
  assert(draft>.8&&fuel>39,'draft')
  for(const late of [false,true]){

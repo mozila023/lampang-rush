@@ -1,14 +1,18 @@
-# Lampang Rush V7
+# Lampang Rush V8
 
-[เล่นบนเว็บ](https://mozila023.github.io/lampang-rush/?v=7)
+[เล่นบนเว็บ](https://mozila023.github.io/lampang-rush/?v=8)
 
-## ภาพจากเกม V7
+![จุดออกตัว V8](city-v8.png)
 
-![เมืองลำปางในเกม](sunset-v7.png)
+![ดริฟต์ในย่านกาดกองต้า](drift-v8.png)
 
-![ถนนเปียกและ Overdrive](rain-v7.png)
+[ตรวจมุมล้อ KHELÂNG GT ตอนจอดและเลี้ยว](wheels-v8.png)
 
-เปิดเว็บด้วย WebGL แล้วเลือก KHELÂNG GT เพื่อใช้รถคอนเซปต์ใหม่ เกมเริ่มด้วยรถแบบเบาระหว่างโหลดโมเดลและฉากเพิ่มประมาณ 5.3 MB หากเปิดไฟล์ index.html โดยตรง เบราว์เซอร์อาจปิดกั้นไฟล์ .bin ให้ใช้ GitHub Pages หรือเว็บเซิร์ฟเวอร์ในเครื่อง ภาพใน Canvas และรถคู่แข่งยังใช้รุ่นประหยัดทรัพยากร
+ในโหมด WebGL รถผู้เล่น 3 รุ่นและคู่แข่ง 4 คันใช้โมเดลแบบละเอียดหลังโหลดเสร็จ ระหว่างโหลดหรือหากเปิดไฟล์ .bin ไม่ได้ เกมจะแสดงรถแบบเบาแทน โหมด Canvas ใช้ภาพรถแบบเดิม แนะนำให้เปิดผ่าน GitHub Pages หรือเว็บเซิร์ฟเวอร์ในเครื่อง
+
+สนามแรกวิ่ง 2 รอบ รอบละประมาณ 900 เมตร อิงแนวถนน จุดข้ามแม่น้ำวัง และข้อมูลอาคารในย่านกาดกองต้า มีการขยายถนนและปรับโค้งเพื่อเล่นเกม รูปแบบสะพาน หน้าร้าน ความสูงและตำแหน่งของอาคารบางส่วนเป็นการจำลอง สนามอื่นอีก 12 แห่งยังใช้เส้นทางสมมติ
+
+ข้อมูลแผนที่ใน [wang-data.js](wang-data.js) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) เผยแพร่ภายใต้ [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) ตัดขอบเขต แปลงพิกัด และลดจำนวนจุดเพื่อใช้ในเกม
 
 - ขับจี้ท้ายคู่แข่งที่กำลังวิ่งในระยะ 5–27 เมตรเพื่อสะสมไนโตรเพิ่ม
 - ดริฟต์ต่อเนื่อง 8 เมตร ปล่อยปุ่มดริฟต์ แล้วกด NITRO ค้างภายใน 1.45 วินาที เมื่อมีไนโตรอย่างน้อย 15% จะเปิด OVERDRIVE ได้นานสูงสุด 1.12 วินาที
@@ -16,16 +20,11 @@
 
 ### Asset credits
 
-- [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick of Darmstadt Graphics Group GmbH (2024), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © 2015 Khronos Group, Khronos logo. © 2017 Khronos Group, 3D Commerce logo. Exterior adapted for KHEL?NG GT with compressed geometry, simplified materials, rotating wheels and custom aero kit. No endorsement implied.
+- [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) by Eric Chadwick of Darmstadt Graphics Group GmbH (2024), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © 2015 Khronos Group, Khronos logo. © 2017 Khronos Group, 3D Commerce logo. Exterior adapted for KHELÂNG GT with compressed geometry, simplified materials, rotating wheels and custom aero kit. No endorsement implied.
 - Mint [Asian Shophouse Row](https://mint.gg/free-3d-models/asian-shophouse-row) and [Thai Temple](https://mint.gg/free-3d-models/thai-temple), [CC0](https://creativecommons.org/publicdomain/zero/1.0/), compressed meshes and base-color textures.
 
-[เล่นบนเว็บ](https://mozila023.github.io/lampang-rush/)
 
-เกมแข่งรถสำหรับมือถือ แข่งกับ AI 4 คันใน 13 สนามสมมติที่ได้แรงบันดาลใจจากอำเภอต่าง ๆ ในลำปาง เส้นทางไม่ได้อิงพิกัด GPS
-
-## ภาพใน V5
-
-รุ่น WebGL ใช้โมเดลรถสามมิติที่สร้างจากโค้ดใน visual.js พร้อมวัสดุสะท้อนแสงแบบประมาณค่าและเงาสัมผัสพื้น รุ่น Canvas ใช้ภาพรถที่เรนเดอร์ไว้ล่วงหน้าจากโมเดลเดียวกัน รวมทั้งสองโหมดใช้พื้นผิวถนน ทิวเขา และต้นไม้ที่สร้างสำหรับเกมนี้ ภาพสะพานและเจดีย์เป็นฉากสมมติ
+- Mint [Blue Rally Hatchback](https://mint.gg/free-3d-models/blue-rally-hatchback), [1990s Tuner Coupe](https://mint.gg/free-3d-models/1990s-tuner-coupe), [GT Race Car](https://mint.gg/free-3d-models/gt-race-car), [Widebody Supercar](https://mint.gg/free-3d-models/widebody-supercar), [Thai Stilt House](https://mint.gg/free-3d-models/thai-stilt-house), [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Compressed geometry and textures. Custom wheels, lighting and trim.
 
 ## ชิงแชมป์ลำปาง
 

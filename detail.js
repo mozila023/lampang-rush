@@ -27,6 +27,18 @@ function unpackCar(data){
   geo.setIndex(new T.BufferAttribute(indices,1))
   for(const [key,a] of Object.entries({position:pos,normal:norm,pigment:color,finish:style}))
    geo.setAttribute(key,new T.Float32BufferAttribute(a,key==='finish'?1:3))
+  // The source concept was posed with both front tyres steered 30 degrees.
+  // Undo that in axle space before applying spin. Keep left/right pivots mirrored.
+  if(center.y>0){
+   const front=center.z<0
+   if(front)geo.rotateY(Math.PI/6)
+   geo.computeBoundingBox()
+   const box=geo.boundingBox,mid=box.getCenter(new T.Vector3())
+   geo.translate(-mid.x,-mid.y,-mid.z)
+   const radius=(box.max.y-box.min.y)/2
+   geo.scale(1,.366/radius,.366/radius)
+   center.set(Math.sign(center.x)*(front?.904:.919),.366,front?-1.418:1.255)
+  }
   geo.userData.shared=true
   parts.push({geo,center})
  }
@@ -66,7 +78,17 @@ async function loadLandmark(name){
  geometry.setIndex(new T.BufferAttribute(new Uint16Array(data.buffer,8+count*16,size),1))
  for(const [key,a] of Object.entries({position:pos,normal:norm,uv}))geometry.setAttribute(key,new T.Float32BufferAttribute(a,key==='uv'?2:3))
  texture.flipY=false;texture.colorSpace=T.SRGBColorSpace
- return {geometry,material:new T.MeshStandardMaterial({map:texture,roughness:.78})}
+ const material=new T.MeshStandardMaterial({map:texture,roughness:.78})
+ if(name==='shops'||name==='house'){
+  const a=geometry.attributes.position,colors=[]
+  for(let i=0;i<a.count;i++){
+   const h=a.getY(i),ao=.55+.45*Math.min(1,Math.max(0,(h+.7)*1.8))
+   colors.push(ao,ao,ao)
+  }
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  material.vertexColors=true
+ }
+ return {geometry,material}
 }
 const landmarks=[]
 function templeLane(t){
@@ -79,13 +101,21 @@ function streetscape(){
   const o=new T.Mesh(asset.geometry,asset.material)
   o.rotation.y=angle+yaw(t)
   o.scale.setScalar(scale)
-  o.position.set(road(t)+lane,asset===detail.shops ? .666*scale-.16:.875*scale+1.5,-t)
+  o.position.set(road(t)+lane,asset===detail.shops ? .666*scale-.16:asset===detail.house ? .961*scale-.22:.875*scale+1.5,-t)
   landmarks.push(o);scene.add(o)
  }
  if(detail.shops&&[0,5,10].includes(id)){
   for(let t=-6;t<len;t+=23){
    if(t>30&&Math.cos(t*.051)<-.25)continue
    add(detail.shops,t,-21-1.4*Math.cos(t*.05),8.4+.95*Math.sin(t*.16),Math.PI/2)
+  }
+ }
+ if(detail.house&&![5,10].includes(id)){
+  for(let t=8+id*3;t<len;t+=118+id*2){
+   const side=Math.sin(t*.02)>0?1:-1
+   if(Math.abs(t-36-Math.round((t-36)/470)*470)<27)continue
+   add(detail.house,t,side*17,5.2+.7*Math.sin(t),-side*Math.PI/2)
+   add(detail.house,t+14,side*20,6.3,-side*Math.PI/2+.2)
   }
  }
  if(detail.temple){
@@ -96,9 +126,10 @@ async function loadDetails(){
  if(!renderer.isWebGLRenderer)return
  try{
   detail.concept=unpackCar(await binary('concept'))
-  fitConcept(player);draw()
+  installVehicle(player);draw()
  }catch(e){console.warn('Using standard car',e)}
- await Promise.all(['shops','temple'].map(async name=>{
+ loadFleet()
+ await Promise.all(['shops','temple','house'].map(async name=>{
   try{detail[name]=await loadLandmark(name)}
   catch(e){console.warn('Using basic scenery',e)}
  }))

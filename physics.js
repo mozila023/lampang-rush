@@ -10,6 +10,7 @@ function resetDynamics(){
  steering=roll=pitch=rollRate=pitchRate=shock=slip=heading=gripUsed=accumulator=0
 }
 function curvature(s){
+ if(id===0)return cityBend(s)
  const a=road(s-2),b=road(s+2)
  return (a+b-2*road(s))/(4*Math.pow(1+((b-a)/4)**2,1.5))
 }

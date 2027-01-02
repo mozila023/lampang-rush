@@ -226,7 +226,7 @@ function asphalt(geo,coords){
  paving=true
  geo.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
  const surface=new T.ShaderMaterial({
-  uniforms:{image:{value:mirrorTexture()},asphaltMap:{value:maps.tarmac},moist:{value:+wet},mist:{value:fogRGB()}},
+  uniforms:{city:{value:+(id===0)},image:{value:mirrorTexture()},asphaltMap:{value:maps.tarmac},moist:{value:+wet},mist:{value:fogRGB()}},
   vertexShader:`
   varying vec4 clip; varying vec2 q;
   varying vec3 worldP;
@@ -236,7 +236,7 @@ function asphalt(geo,coords){
   varying vec3 worldP;
   uniform vec3 mist;
   uniform sampler2D image,asphaltMap;
-  uniform float moist;
+  uniform float moist,city;
   void main(){
    vec3 view=normalize(worldP-cameraPosition);
    float dist=length(worldP-cameraPosition);
@@ -263,7 +263,13 @@ function asphalt(geo,coords){
    float pole=abs(mod(q.y+q.x*.35+18.,36.)-18.);
    float penumbra=1.-smoothstep(.54,1.45,gate);
    float post=(1.-smoothstep(.06,.25,pole))*smoothstep(-4.,7.,q.x);
-   base*=1.-(.31-.20*moist)*max(penumbra,post);
+   if(city>.5){
+    float crossRoad=q.y+q.x*.29;
+    float street=smoothstep(2.,7.,abs(q.x)+sin(crossRoad*.17)+.5*sin(crossRoad*.42));
+    float iron=abs(mod(q.y+.17*q.x,8.)-4.);
+    float bridge=step(54.,q.y)*step(q.y,126.);
+    base*=1.-(.34-.17*moist)*mix(street,(1.-smoothstep(.1,.52,iron))*.72,bridge);
+   }else base*=1.-(.31-.20*moist)*max(penumbra,post);
    base*=1.-smoothstep(.14,1.4,shade)*.23*smoothstep(-2.,7.,-q.x);
    gl_FragColor=vec4(mix(base,mist,1.-exp(-dist*dist*(.000042+.000051*moist))),1.);
   }`
@@ -275,9 +281,15 @@ function plantTrees(trees){
  const g=new T.BufferGeometry(),p=[],uv=[],idx=[]
  for(let [x,z,h,i] of trees){
   const w=h*.49,n=p.length/3,u=(i%2)*.5,v=i<2?.5:0
+  if(id===0){
+   p.push(x,h<5?-1.28:-.31,-z-w,x,h<5?-1.28:-.31,-z+w,x,h,-z+w,x,h,-z-w)
+   uv.push(u+.004,v+.004,u+.496,v+.004,u+.496,v+.496,u+.004,v+.496)
+   idx.push(n,n+1,n+2,n,n+2,n+3)
+  }
+  const base=p.length/3
   p.push(x-w,h<5?-1.28:-.31,-z,x+w,h<5?-1.28:-.31,-z,x+w,h,-z,x-w,h,-z)
   uv.push(u+.004,v+.004,u+.496,v+.004,u+.496,v+.496,u+.004,v+.496)
-  idx.push(n,n+1,n+2,n,n+2,n+3)
+  idx.push(base,base+1,base+2,base,base+2,base+3)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx)
  maps.grove.colorSpace=T.SRGBColorSpace

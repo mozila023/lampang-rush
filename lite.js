@@ -82,6 +82,7 @@ for(let j=0;j<3;j++){let a=[];for(let i=-1;i<=101;i++)a.push(i*w/100,H*(.68+.11*
 rect(['#347986','#828241','#a76a4d','#528370'][id%4],0,H,w,h)
 function proj(t){
 let z=t-D+7,r=F/z
+if(id===0)return [mid+r*(cityRelative(D,t)[0]-X*.75),H+3.6*r,r]
 return [mid+r*(road(t)-road(D)-(road(D+3)-road(D))*((t-D)/3)-X*.75),H+3.6*r,r]}
 const verge=c.createLinearGradient(0,H,0,h*.87)
 verge.addColorStop(0,wet?'#72858b':'#d39a77');verge.addColorStop(.23,'#525a42');verge.addColorStop(1,'#151e24')
@@ -145,12 +146,12 @@ if(t%30===0){
 }}
 }
 for(let s of [-1,1])poly(t%8<4?'#d4c0ac':'#b84738',a+s*8.55*r,y-.79*r,b+s*8.55*f,u-.79*f,b+s*8.55*f,u-.48*f,a+s*8.55*r,y-.48*r)
-if(id===0&&t>=52&&t<=124&&t%4===0){
+if(id===0&&t%lap>=52&&t%lap<=124&&t%4===0){
  for(let s of [-1,1]){
- let prev=proj(t+4),height=1.2+7*Math.sin((t-52)*Math.PI/72),far=1.2+7*Math.sin((t-48)*Math.PI/72)
+ let prev=proj(t+4),height=1.2+7*Math.sin((t%lap-52)*Math.PI/72),far=1.2+7*Math.sin((t%lap-48)*Math.PI/72)
  let xx=a+s*8.3*r,yy=y-height*r
  rect('#c4b4a6',xx-.09*r,yy,.18*r,height*r)
- if(t<124){
+ if(t%lap<124){
  let tx=prev[0]+s*8.3*prev[2],ty=prev[1]-far*prev[2]
  poly('#fff1d9',xx,yy,tx,ty,tx,ty+.55*prev[2],xx,yy+.55*r)
  }
