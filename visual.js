@@ -12,6 +12,8 @@ void main(){
 const carFS=`
 varying vec3 wp,wn,tint;
 varying float style;
+uniform sampler2D panorama;
+uniform float loaded;
 uniform float rain,brakeLight;
 uniform vec3 mist;
 void main(){
@@ -23,9 +25,16 @@ void main(){
  vec3 env=mix(vec3(.86,.86,.9),vec3(.14,.33,.61),smoothstep(.03,.85,h));
  env=mix(vec3(.055,.075,.11)+.09*max(0.,-h),env,smoothstep(.005,.07,h));
  env+=vec3(1.,.85,.66)*(.62*exp(-abs(h-.18)*24.)+pow(max(dot(r,l),0.),45.)*1.7)*(1.-rain*.8);
+ if(loaded>.5){
+  vec2 skyUV=vec2(.5+.262*atan(r.x,-r.z),.136+.84*asin(clamp(h,-1.,1.)));
+  vec3 sceneColor=texture2D(panorama,clamp(skyUV,.001,.999)).rgb;
+  env=mix(env,sceneColor,.67*smoothstep(-.08,.12,h));
+ }
+ float streak=smoothstep(.96,1.,cos(wp.z*.49+r.x*6.))*smoothstep(.02,.12,h)*(1.-smoothstep(.12,.32,h));
+ env+=vec3(.6,.84,1.)*streak;
  float key=dot(n,l)*.36+.78+.12*n.y;
  vec3 c=tint*key;
- if(style<.5)c=c*(.78+.18*n.y)+env*(.135+.6*fr)+tint*.19;
+ if(style<.5)c=c*(.68+.19*n.y)+env*(.24+.67*fr)+tint*.12+vec3(1.,.82,.6)*pow(max(dot(r,l),0.),100.);
  else if(style<1.5)c=vec3(.015,.033,.055)+vec3(.11,.16,.24)*smoothstep(.52,.55,r.x+.4*r.z)+env*(.51+.42*fr);
  else if(style<2.5)c=tint*(key+.12)+env*(.055+fr*.22);
  else if(style<3.5)c=tint*.32+env*.83+.1;
@@ -41,7 +50,7 @@ function car(color,model=0){
  const rally=model===1,muscle=model===2
  let vertices=[],normals=[],pigments=[],finish=[]
  const surface=new T.ShaderMaterial({vertexShader:carVS,fragmentShader:carFS,side:T.DoubleSide,
- uniforms:{brakeLight:{value:0},rain:{value:0},mist:{value:new T.Vector3(1,.77,.58)}}})
+ uniforms:{panorama:{value:null},loaded:{value:0},brakeLight:{value:0},rain:{value:0},mist:{value:new T.Vector3(1,.77,.58)}}})
  g.coat=surface
  function add(geo,c,k=2,x=0,y=0,z=0,rx=0,ry=0,rz=0){
   geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z)
@@ -81,12 +90,12 @@ function car(color,model=0){
    const z=-2.24+4.44*j/92,w=wide(z),a=Math.abs(z)-1.42,curve=.404+Math.sqrt(Math.max(0,.456**2-a*a))
    const lip=curve-.26*Math.min(1,Math.max(0,(Math.abs(a)-.456)*10))
    const y=deck(z),f=Math.max(y+.024,lip+.041)
-   flank.push([[w-.051,lip],[w+.004,lip+.02],[w+.009,(f+lip)*.5],[w,f-.026],[w-.026,f],[w-.10,f+.018]].map(([x,h])=>[s*x,h,z]))
+   flank.push([[w-.076,lip],[w+.004,lip+.02],[w+.009,(f+lip)*.5],[w,f-.026],[w-.026,f],[w-.10,f+.018]].map(([x,h])=>[s*x,h,z]))
    hood.push([[s*(w-.10),f+.018,z],[s*w*.777,y+.03,z],[s*w*.58,y+.011,z],[s*w*.31,y+.025,z],[0,y+.03,z]])
    if(Math.abs(a)<.56)arch[+(z>0)].push([s*(w+.005),lip+.012,z])
   }
-  sheet(flank,color,0);sheet(hood,color,0)
-  for(let pts of arch)line(pts,rally?.026:.012,black)
+  sheet(flank,color,0);sheet(flank.map(row=>[row[0],[s*.90,row[0][1]-.048,row[0][2]]]),black,2);sheet(hood,color,0)
+  for(let pts of arch)line(pts,rally?.03:.021,rally?black:color,rally?2:0)
   // Glazed canopy and painted pillars.
   const crown=[],side=[],rail=[]
   for(let j=0;j<=32;j++){
@@ -100,12 +109,23 @@ function car(color,model=0){
   line(rail,.032,color,0)
   const rear=rally?1.02:.41
   line([[s*.69,glassTop-.045,rear],[s*.77,1.12,rear+.21],[s*.89,.91,rear+.32]],.042,black)
+  // Recessed side intake and sill.
+  sheet([[[s*1.01,.32,.04],[s*1.04,.37,.75]],[[s*1.01,.39,.08],[s*1.062,.76,.85]]],black,2)
+  line([[s*.99,.82,-.94],[s*.988,.785,-.35],[s*1.036,.76,.72]],.009,black)
+  box(s*1.003,.739,-.15,.023,.028,.192,black)
   box(s*.984,.213,0,.133,.106,1.95)
   line([[s*1.012,.29,-.91],[s*1.019,.266,.4],[s*1.048,.47,.87]],.019,silver,3)
-  line([[s*1.033,.398,.37],[s*1.026,.71,.74],[s*1.06,.73,.94]],.044,black)
+  line([[s*1.033,.398,.37],[s*1.044,.65,.74],[s*1.06,.73,.94]],.023,black)
   line([[s*.86,.92,-.58],[s*.994,.968,-.64],[s*1.087,.98,-.61]],.026,black)
   add(new T.SphereGeometry(1,12,8).scale(.147,.052,.079),color,0,s*1.086,1.001,-.61)
   // Rear lamp housings and LED signatures.
+  const bumper=[]
+  for(let j=0;j<=16;j++){
+   const a=j*Math.PI/32,xx=.82+.18*Math.sin(a),zz=2.045+.18*Math.cos(a)
+   bumper.push([[s*(xx-.07),.188,zz-.03],[s*xx,.36,zz],[s*(xx+.014),.56,zz],[s*(xx-.006),.875,zz],[s*(xx-.04),.95,zz-.04]])
+  }
+  sheet(bumper,color,0)
+  if(!muscle)for(let j=0;j<6;j++)box(s*(.55+j*.054),.738,2.25,.021,.061,.012,red,4,0,0,-s*.32)
   box(s*.70,.733,2.219,.60,.178,.048)
   if(muscle){
    for(let x of [.55,.817])add(new T.TorusGeometry(.076,.017,6,20),red,4,s*x,.73,2.253)
@@ -120,6 +140,10 @@ function car(color,model=0){
   line([[s*.23,.53,-2.25],[s*.71,.57,-2.25],[s*.92,.69,-1.95]],.026,0xe7fcff,4)
   if(!muscle)box(s*.6,1.035,1.956,.043,.27,.095,black,2,-.34)
  }
+ box(0,.193,2.16,1.98,.064,.24)
+ box(0,.217,2.275,1.92,.018,.024,color,0)
+ box(0,.558,2.227,1.32,.028,.036)
+ box(0,.866,2.224,1.84,.018,.036)
  box(0,.48,0,1.871,.53,4.38,color,0)
  box(0,.731,2.175,1.956,.427,.082,color,0)
  box(0,.735,2.222,1.88,.186,.022)
@@ -143,13 +167,13 @@ function car(color,model=0){
   const wheel=new T.Group;wheel.position.set(.927*s,.406,z);g.add(wheel);g.wheels.push(wheel)
   add(new T.CylinderGeometry(.404,.404,.31,32),rubber,2,0,0,0,0,0,1.571)
   add(new T.TorusGeometry(.31,.02,6,32),silver,3,s*.16,0,0,0,1.571)
-  add(new T.CylinderGeometry(.264,.264,.01,24),0x50505a,2,s*.157,0,0,0,0,1.571)
+  add(new T.CylinderGeometry(.264,.264,.01,24),0x191a21,2,s*.157,0,0,0,0,1.571)
   for(let j=0;j<10;j++){
-   const a=.62832*j
-   box(s*.174,.17*Math.cos(a),.17*Math.sin(a),.036,.278,.032,silver,3,a+.126)
+   const a=.62832*j;box(s*.195,.17*Math.cos(a),.17*Math.sin(a),.014,.274,.014,silver,3,a+.19)
+   box(s*.174,.17*Math.cos(a),.17*Math.sin(a),.036,.278,.044,black,2,a+.19)
   }
   add(new T.CylinderGeometry(.068,.068,.052,12),black,2,s*.181,0,0,0,0,1.571)
-  flush(wheel)
+  add(new T.CylinderGeometry(.035,.035,.018,12),color,0,s*.215,0,0,0,0,1.571);flush(wheel)
  }
  underCar(g);glow(g)
  return g
@@ -186,18 +210,19 @@ function fogRGB(){
  return new T.Vector3(c.r,c.g,c.b)
 }
 function asphalt(geo,coords){
+ paving=true
  geo.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
  const surface=new T.ShaderMaterial({
-  uniforms:{asphaltMap:{value:maps.tarmac},moist:{value:+wet},mist:{value:fogRGB()}},
+  uniforms:{image:{value:mirrorTexture()},asphaltMap:{value:maps.tarmac},moist:{value:+wet},mist:{value:fogRGB()}},
   vertexShader:`
-  varying vec2 q;
+  varying vec4 clip; varying vec2 q;
   varying vec3 worldP;
-  void main(){q=uv;worldP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+  void main(){q=uv;worldP=position;clip=gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
   fragmentShader:`
-  varying vec2 q;
+  varying vec4 clip; varying vec2 q;
   varying vec3 worldP;
   uniform vec3 mist;
-  uniform sampler2D asphaltMap;
+  uniform sampler2D image,asphaltMap;
   uniform float moist;
   void main(){
    vec3 view=normalize(worldP-cameraPosition);
@@ -214,6 +239,11 @@ function asphalt(geo,coords){
    float sunSpot=exp(-abs(view.x-.245)*(9.+grain*21.));
    base+=vec3(1.,.69,.37)*(shine*sunSpot*(.76+grain)+shine*.26)*(1.-moist);
    base=mix(base,base*.48+vec3(.37,.51,.68)*(.16+pools*.36+shine*.64),moist);
+   vec2 screen=clip.xy/clip.w*vec2(.5,-.5)+.5;
+   vec2 wobble=vec2(grain-.42,variation-.42)*vec2(.019,.054);
+   vec3 reflection=sqrt(max(vec3(0.),texture2D(image,screen+wobble).rgb));
+   base=mix(base*.81,reflection,(.052+.136*shine+moist*(.24+.34*pools)));
+   base+=vec3(1.,.45,.11)*sunSpot*shine*.28*(1.-moist);
    float shade=sin((q.y+.72*q.x)*.52)+.58*sin(q.y*2.1+.3*q.x)+.4*sin(q.y*5.3+q.x*2.);
    base*=1.-smoothstep(.14,1.4,shade)*.23*smoothstep(-2.,7.,-q.x);
    gl_FragColor=vec4(mix(base,mist,1.-exp(-dist*dist*(.000042+.000051*moist))),1.);
@@ -226,8 +256,8 @@ function plantTrees(trees){
  const g=new T.BufferGeometry(),p=[],uv=[],idx=[]
  for(let [x,z,h,i] of trees){
   const w=h*.49,n=p.length/3,u=(i%2)*.5,v=i<2?.5:0
-  p.push(x-w,-.2,-z,x+w,-.2,-z,x+w,h,-z,x-w,h,-z)
-  uv.push(u,v,u+.5,v,u+.5,v+.5,u,v+.5)
+  p.push(x-w,h<5?-1.28:-.31,-z,x+w,h<5?-1.28:-.31,-z,x+w,h,-z,x-w,h,-z)
+  uv.push(u+.004,v+.004,u+.496,v+.004,u+.496,v+.496,u+.004,v+.496)
   idx.push(n,n+1,n+2,n,n+2,n+3)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx)

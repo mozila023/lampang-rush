@@ -3,7 +3,9 @@
 const gravity=9.81,stepTime=1/120
 let wet=false,driftAngle=0,drifting=false,driftMeters=0,driftChain=0,driftBonus=0
 let steering,roll,pitch,rollRate,pitchRate,shock,slip,heading,gripUsed,accumulator=0
+let draft=0,prime=0,surge=0,thrust=0
 function resetDynamics(){
+ draft=prime=surge=thrust=0
  driftAngle=driftMeters=driftChain=driftBonus=0;drifting=false
  steering=roll=pitch=rollRate=pitchRate=shock=slip=heading=gripUsed=accumulator=0
 }
@@ -28,15 +30,26 @@ function dynamics(dt){
  const hand=keys.H&&!keys.B&&v>4
  const yawTarget=hand?steering*clamp((v-5)/20,0,1)*(wet?.51:.40):0
  driftAngle+=(yawTarget-driftAngle)*(1-Math.exp(-dt*(hand?5:wet?2.9:4.6)))
+ // Follow a moving rival to charge. A clean drift exit arms the next ignition.
+ const towing=v>14&&!hand&&!keys.B&&shock<.08&&bots.some(b=>
+  !b.finish&&b.speed>12&&b.t-d>5&&b.t-d<27&&Math.abs(b.lane-x)<1.48)
+ draft=clamp(draft+(towing?dt*2:-dt*4),0,1)
+ prime=Math.max(0,prime-dt)
+ if(hand&&driftChain>=8&&shock<.1)prime=1.45
+ if(keys.B||shock>.12||Math.abs(x)>6.7)prime=0
+ const ignite=keys.N&&!boost&&prime>0&&fuel>=15&&!hand&&!keys.B
+ if(ignite){surge=1.12;prime=0}
  boost=!!keys.N&&fuel>0&&!keys.B&&!keys.H
- fuel=clamp(fuel+dt*(boost?-25:keys.N?0:5),0,100)
+ surge=boost?Math.max(0,surge-dt):0
+ thrust+=((surge?1.45:boost?1:0)-thrust)*(1-Math.exp(-dt*8))
+ fuel=clamp(fuel+dt*(boost?(surge?-32:-24):keys.N?0:5+draft*13),0,100)
  const k=curvature(d),bend=v*v*k
- const tyre=car.grip*(wet?car.rain:1)*(hand?.76:1)*(Math.abs(x)>6.1?.72:1.1)*(gravity+.00039*v*v)
+ const tyre=car.grip*(wet?car.rain:1)*(hand?.94:1)*(surge?1.26:boost?1.12:1)*(Math.abs(x)>6.1?.72:1.1)*(gravity+.00039*v*v)
  const drag=(.43*v*v+mass*.014*gravity)/mass
- const drive=Math.min(car.launch,car.power/(mass*Math.max(1,v)))+(boost?6.2:0)
+ const drive=Math.min(car.launch,car.power/(mass*Math.max(1,v)))+(surge?11:boost?7.4:draft*1.35)
  const demand=bend+(steering*Math.min(v*.52,6.7*car.steer)-vx)*(wet?2.95:3.7)+driftAngle*v*.33
  // Combined braking/traction and cornering force, with lateral priority under power.
- const brake=keys.B?Math.min(10.2*car.grip,tyre*.86):hand?tyre*.42:0
+ const brake=keys.B?Math.min(10.2*car.grip,tyre*.86):hand?tyre*.25:0
  const latMax=Math.sqrt(Math.max(0,tyre*tyre-brake*brake))
  const lateral=clamp(demand,-latMax,latMax)
  const traction=Math.sqrt(Math.max(0,tyre*tyre-lateral*lateral))
@@ -46,7 +59,7 @@ function dynamics(dt){
  gripUsed=Math.hypot(lateral,longitudinal)/tyre
  slip+=(clamp(scrub/10,0,1)-slip)*dt*7
  let old=v
- v=clamp(v+dt*ax,0,car.top)
+ v=clamp(v+dt*ax,0,Math.max(v-dt*4,car.top+(boost?8:0)))
  vx=clamp(vx+(lateral-bend)*dt,-v*.55,v*.55)
  x+=vx*dt
  // Earn boost for a sustained slide. Wall contact breaks the chain.

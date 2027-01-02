@@ -23,7 +23,7 @@ if(ready>.5){
 gl_FragColor=vec4(a,1.);
 #include <colorspace_fragment>
 }`}))
-scene.add(sky)
+scene.add(sky);camera.layers.enable(1)
 let cube=new T.BoxGeometry,cone=new T.CylinderGeometry(.02,.5,1,9),tube=new T.CylinderGeometry(.5,.5,1,20)
 function chooseCar(i){
  if(i!==carId){
@@ -45,7 +45,7 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 function road(t){let u=Math.max(0,t-32)*.68,k=id+1;return (1-Math.exp(-u*u/7800))*(28*S(u/(68+k*2)+k)+11*S(u/(36+k%5*4))+17*C(u/119+k*2))}
 function yaw(t){return -Math.atan((road(t+1)-road(t-1))/2)}
 function build(){
-seed=137+id*79;len=1800+100*id
+paving=false;seed=137+id*79;len=1800+100*id
 for(let m of [...world.children]){if(m.isInstancedMesh)m.dispose();else m.geometry.dispose();m.material.dispose();world.remove(m)}
 let theme=[0,1,2,3,4,0,2,3,4,1,0,1,3][id],haze=[0xffb790,0xffdcad,0xffab83,0xc7e2ed,0xffeabd][theme]
 if(wet)haze=0xadc4d6
@@ -61,9 +61,9 @@ let v=[],ix=[],coords=[]
 for(let t=-120;t<len+300;t+=step){let e=t+(dash||step),n=v.length/3
 v.push(road(t)+a,y,-t,road(t)+b,y,-t,road(e)+a,y,-e,road(e)+b,y,-e);ix.push(n,n+1,n+2,n+1,n+3,n+2);if(a===-8)coords.push(a,t,b,t,a,e,b,e)}
 let geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(ix)
-if(a===-8&&maps.tarmac)asphalt(geo,coords);else world.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:c})))}
-strip(-450,450,-.17,[0x648477,0x9b9944,0xa26440,0x4c8564,0x708533][theme])
-strip(-9,9,-.04,0x87858a);strip(-8,8,0,wet?0x273a50:0x363849)
+if(a===-450&&maps.tarmac&&renderer.isWebGLRenderer)terrain(geo,c);else if(a===10&&renderer.isWebGLRenderer)river(geo);else if(a===-8&&maps.tarmac)asphalt(geo,coords);else world.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:c})));world.children.at(-1).layers.set(1)}
+strip(-450,450,-.23,[0x29343b,0x9b9944,0xa26440,0x4c8564,0x708533][theme])
+strip(-9,9,-.04,0x30394a);strip(-8,8,0,wet?0x273a50:0x363849)
 if(wet&&!maps.tarmac){
  for(let lane of [-5.12,0,5.12]){
   for(let j of [-1,1])strip(lane+j*.9-.19,lane+j*.9+.19,.005,0x30485f)
@@ -73,24 +73,51 @@ for(let s of [-1,1]){
 strip(s*7.43-.08,s*7.43+.08,.014,0xfff4df)
 strip(s*2.57-.07,s*2.57+.07,.013,0xe4dfcf,9,3)
 strip(s*7.9-.11,s*7.9+.11,.013,0xffb328)
-if(theme==0&&s==1)strip(10,75,-.09,0x5796ac)
+if(theme==0&&s==1)strip(10,75,0,0x5796ac)
 }
 for(let t=-60;t<len+240;t+=6){
 let x=road(t)
 for(let s of [-1,1]){
 let p=x+s*8.6
 put(p,.36,t,.15,.8,.16,0x434255)
-put((road(t+6)+x)/2+s*8.6,.68,t+3,.16,.37,Math.hypot(6,road(t+6)-x)+.1,t%12?0xfff2cf:0xc4412d,cube,yaw(t+3))
-if(!(t%36)){put(p,4,t,.13,8,.13,0x273144);put(p-s*.74,8,t,1.6,.16,.42,0xfff3b8);put(p+s*.56,5.87,t,1.04,2,.08,t%72?0xffbb00:0x19365a)}
+put((road(t+6)+x)/2+s*8.6,.68,t+3,.16,.37,Math.hypot(6,road(t+6)-x)+.1,t%12?0x202536:0x30415a,cube,yaw(t+3))
+const mid=(road(t+6)+x)/2+s*8.6,rail=Math.hypot(6,road(t+6)-x)
+put(mid,.25,t+3,.32,.52,rail+.04,0x252834,cube,yaw(t+3))
+put(mid,.9,t+3,.2,.063,rail+.04,wet?0x44edff:0xffb244,cube,yaw(t+3))
+put(p-s*.11,.67,t,.045,.21,.24,0xff6534)
+if(t%12===0&&Math.abs(curvature(t+15))>.003&&s*curvature(t+15)<0){
+ put(p+s*.5,1.73,t,1.75,1.46,.14,0x101c30)
+ for(let k of [-1,1])for(let j of [-1,1])
+  put(p+s*(.48+k*.36+.11),1.73+j*.24,t-.09,.21,.77,.07,0xffcf31,cube,0,-s*j*.78)
+}
+if(!(t%36)){put(p,4,t,.13,8,.13,0x273144);put(p-s*.74,8,t,1.6,.16,.42,0xfff3b8);put(p+s*.56,5.87,t,1.04,3,.08,0x112438);for(let j=0;j<3;j++)put(p+s*.56,5.5+j*.39,t-.064,.81,.2,.03,j===2?0xffffff:0x32e7fc,cube,0,.27)}
 let a=x+s*(12+rand()*20),h=3+rand()*9
 if(theme===0&&s===1)a+=70
-if(theme===0&&s===-1&&rand()<.62){
+if(theme===0&&s===-1&&rand()<.72){
+a=x-14-rand()*4;h+=3
 put(a,h*1.3+.14,t,7.4,.32,5.5,0xe1b992)
 put(a+3.49,h*.64,t,.2,h*1.3,.17,0xa87968)
-put(a,h*.65,t,7,h*1.3,5,rand()<.5?0xb68573:0xffe2bb)
-for(let j=2;j<h*1.3;j+=2.5)put(a+3.51,j,t,.06,1.32,4,0x304361)
+put(a,h*.65,t,7,h*1.3,5,rand()<.5?0x594654:0x996958)
+for(let j=1.85;j<h*1.3;j+=2.8){
+ put(a+3.51,j,t,.08,1.94,4.9,0x172840)
+ put(a,j,t-2.52,6.8,1.93,.09,0x23364a)
+ put(a,j-.94,t,7.8,.19,5.82,0xb59b89)
+ for(let k=-2;k<=2;k++){
+  put(a+k*1.34,j,t-2.59,.09,2,.1,0x544857)
+  if(rand()<.28)put(a+k*1.34+.5,j,t-2.58,.83,1.58,.07,0xffcb82)
+ }
+ put(a+3.64,j+.79,t,.12,.09,4.96,0xffba65)
+}
+put(a+3.99,3.22,t,1.64,.19,5.24,0xd74533,cube,0,-.23)
+put(a,h*1.3+.69,t,3,1.1,2,0x56475a)
 }else{
 if(maps.grove){
+ if(theme!==0||s===-1){
+ for(let j=0;j<4;j++){
+  const u=t+j*1.5
+  trees.push([road(u)+s*(10.6+2*C(u*1.6)),u,2.5+1.4*S(u*2.17),Math.abs(t/6+j)%4])
+ }
+}
  trees.push([a,t,h+4,Math.abs(t/6)%4],[a+s*9,t+2,h+9,Math.abs(t/6+1)%4])
 }else{
 put(a,h*.27,t,.43,h*.54,.43,0x543633)
@@ -98,10 +125,14 @@ for(let j=0;j<3;j++)put(a,h*(.51+.18*j),t,h*(.6-.12*j),h*.49,h*(.6-.12*j),[0x174
 }
 if(!maps.grove&&t%24===0)put(x+s*(88+rand()*70),-6,t,95,55+rand()*125,103,theme==2?0x633d57:0x324860,cone)
 }}
-if(id===0){
+if(theme===0){
  for(let s of [-1,1])for(let t=52;t<=124;t+=3){
   const y=1.2+7*Math.sin((t-52)*Math.PI/72),base=road(t)+s*8.25
   put(base,y/2,t,.16,y,.16,0xe1cbbc)
+  if(y>6&&t%12===1){
+   put(road(t),y,t,16.6,.34,.55,0xefe7cf)
+   put(road(t),y-.2,t,16,.08,.21,0x86fcff)
+  }
   if(t===124)continue
   const dy=7*Math.sin((t-49)*Math.PI/72)+1.2-y,dx=road(t+3)-road(t)
   const run=Math.hypot(3,dx)
@@ -113,10 +144,28 @@ if(id===0){
   batches[cube.id+'_0'].items.push([bar.matrix,0xffecd0])
  }
 }
+// Cabled gateway with illuminated ribs.
+for(let t=20;t<len-100;t+=390){
+ const center=road(t)
+ for(let s of [-1,1]){
+  put(center+s*9.45,4.1,t,.84,9.2,1.25,0x192138,cube,0,s*.22)
+  put(center+s*9.45,4.1,t-.65,.18,9.1,.04,0x52f6ff,cube,0,s*.22)
+  for(let i=0;i<3;i++)put(center+s*(7-i*.62),8.32,t-.7,.32,.85,.09,0xffc419,cube,0,-.28)
+ }
+ put(center,8.35,t,17.8,1.1,1.32,0x101829)
+ put(center,7.74,t,17.2,.12,1.23,0x74faff)
+ for(let i=-4;i<=4;i++)put(center+i*.88,8.34,t-.68,.62,.17,.12,0xedffff)
+}
 plantTrees(trees)
 for(let t=36;t<len+100;t+=470){
 let x=road(t)+(t===36?1:t%940===36?1:-1)*(theme===0?24:19)
-put(x,0,t,15,3,14,0x834e37)
+put(x,0,t,16,2.8,15,0x402732)
+for(let k=0;k<4;k++)put(x,1.35+k*.21,t,16-k*.7,.19,15-k*.7,k%2?0x905335:0xffdaad)
+for(let s of [-1,1])for(let f of [-1,1]){
+ put(x+s*6.3,2.81,t+f*5.9,1.8,1.74,1.8,0xf9d9b8)
+ put(x+s*6.3,4.73,t+f*5.9,2.21,2.68,2.21,0xd79732,cone)
+}
+for(let j=0;j<6;j++)put(x,2.24+j*.85,t,11.6-j,.14,11.6-j,0xffdb77,tube)
 for(let j=0;j<6;j++)put(x,1.8+j*.85,t,11-j,.93,11-j,j%2?0xffba26:0xc17818,tube)
 put(x,8.5,t,7,6,7,0xc68019,cone)
 for(let j=0;j<11;j++)put(x,10+j*.37,t,2.72-j*.21,.285,2.72-j*.21,0xeaa52a,tube)
@@ -129,7 +178,7 @@ let m=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),items.length)
 items.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,new T.Color(col))});world.add(m)}
 }
 const overlay=$('fx'),fx=overlay.getContext('2d'),mapCtx=$('map').getContext('2d')
-let medals={},peakSpeed=0,recordKey=()=> 'rush52-v3-'+(wet?'wet-':'dry-')+id
+let medals={},peakSpeed=0,recordKey=()=> 'rush52-v6-'+(wet?'wet-':'dry-')+id
 try{medals=JSON.parse(localStorage.rushAwards||'{}')||{}}catch{}
 function medal(i){
  const place=medals[(wet?'wet':'dry')+i]
@@ -165,6 +214,23 @@ function radar(){
  m.moveTo(0,-17);m.lineTo(12,11);m.lineTo(0,6);m.lineTo(-12,11);m.closePath()
  m.lineWidth=3;m.strokeStyle='#121929';m.stroke();m.fillStyle='#ffe027';m.fill();m.restore()
 }
+function jetTrails(w,h,t){
+ fx.save()
+ fx.globalCompositeOperation='lighter'
+ for(const s of [-1,1]){
+  const project=z=>new T.Vector3(.77*s,.34,z).applyMatrix4(player.matrixWorld).project(camera)
+  const a=project(2.27),b=project(3.14+.13*S(t*55)+thrust*.47)
+  const X=(a.x+1)*w/2,Y=(1-a.y)*h/2,U=(b.x+1)*w/2,V=(1-b.y)*h/2
+  const span=Math.min(w,h)*.026
+  const grad=fx.createLinearGradient(X,Y,U,V)
+  grad.addColorStop(0,'#ffffff');grad.addColorStop(.26,surge?'#ff88ff':'#49eaff')
+  grad.addColorStop(1,surge?'#bf18ff00':'#006aff00')
+  fx.fillStyle=grad;fx.shadowBlur=16;fx.shadowColor=surge?'#fa17ff':'#00caff'
+  fx.beginPath();fx.moveTo(X-span,Y);fx.lineTo(X,Y-span*.44)
+  fx.lineTo(X+span,Y);fx.lineTo(U,V);fx.fill()
+ }
+ fx.restore()
+}
 function effects(){
  const w=overlay.width,h=overlay.height,racing=mode==='hud',t=racing?elapsed:0
  fx.clearRect(0,0,w,h)
@@ -183,7 +249,8 @@ function effects(){
  }
  if(!racing)return
  if(boost){
-  fx.strokeStyle='#a2faff99';fx.beginPath()
+  if(renderer.isWebGLRenderer)jetTrails(w,h,t)
+  fx.strokeStyle=surge?'#ff97ffad':'#a2faff77';fx.beginPath()
   for(let i=0;i<42;i++){
    let theta=i*2.4,q=.32+((t*1.2+i*1.67)%1)*.25
    let a=C(theta)*w,b=S(theta)*h
@@ -209,6 +276,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1750000/innerWidt
 renderer.setSize(innerWidth,innerHeight);draw()}
 function place(g,t,offset,angle=0){
 g.coat.uniforms.rain.value=+wet
+g.coat.uniforms.panorama.value=maps[wet?"monsoon":"dusk"]||null
+g.coat.uniforms.loaded.value=+!!g.coat.uniforms.panorama.value
 g.coat.uniforms.mist.value.copy(fogRGB())
 g.coat.uniforms.brakeLight.value=g===player&&mode==='hud'&&(keys.B||keys.H)?1:0
 g.rotation.y=yaw(t)+angle
@@ -222,9 +291,9 @@ let p=portrait
 camera.clearViewOffset()
 if(!['hud','pause','end'].includes(mode)){
 player.rotation.set(0,0,0);place(player,0,0)
-camera.position.set(p?3.94:3.43,p?2.42:1.63,p?5.48:4.24)
-camera.fov=p?86:Math.max(40,63/camera.aspect);camera.lookAt(0,p?.85:1.01,0)
-if(!p)camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.162,0,innerWidth,innerHeight)
+camera.position.set(p?3.94:4.08,p?2.42:1.54,p?5.48:5.06)
+camera.fov=p?86:Math.max(40,63/camera.aspect);camera.lookAt(0,p?.85:.81,0)
+if(!p)camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.196,0,innerWidth,innerHeight)
 }else{
 player.rotation.x=pitch;player.rotation.z=roll
 place(player,d,x,-heading)
@@ -234,9 +303,9 @@ for(let g of [player,...bots])for(let wheel of g.wheels){
  wheel.rotation.y=wheel.position.z<0&&g===player?-steering*.21:0
 }
 for(let m of player.lamps)m.material.opacity=keys.B||keys.H?1:.53
-camera.position.set(road(d-6.88)+x*.77,2.78+shock*.13*S(elapsed*93),-d+6.88)
-camera.lookAt(road(d+11)+x*.53,.86,-d-11);camera.fov=(p?74:57)+v*.08+(boost?7:0)}
-for(let m of world.children)if(m.isInstancedMesh){if(!m.boundingSphere)m.computeBoundingSphere();m.visible=Math.abs(m.boundingSphere.center.z-camera.position.z)<400}sky.position.copy(camera.position);camera.updateProjectionMatrix();renderer.render(scene,camera);effects()}
+camera.position.set(road(d-6.88)+x*.83+driftAngle*.95,2.69-.4*thrust+shock*.13*S(elapsed*93),-d+6.88)
+camera.lookAt(road(d+11)+x*.53,.86,-d-11);camera.rotateZ(-roll*.44-driftAngle*.048);camera.fov=(p?74:56)+v*.093+thrust*6.4}
+for(let m of world.children)if(m.isInstancedMesh){if(!m.boundingSphere)m.computeBoundingSphere();m.visible=Math.abs(m.boundingSphere.center.z-camera.position.z)<260}sky.position.copy(camera.position);camera.updateProjectionMatrix();renderMirror();renderer.render(scene,camera);effects()}
 function showScreen(m){mode=m;$('nav').hidden=['grid','cup','garage','end','pause'].includes(m);$('weather').hidden=m!=='menu';for(let a of ['menu','hud','grid','pause','end','cup','garage'])$(a).hidden=a!==m
 $('shade').hidden=m!=='menu';$('stopBtn').hidden=m!=='hud'
 if(m!=='hud'){clearKeys();keys={};if(gain)gain.gain.value=0}}
@@ -292,9 +361,11 @@ dynamics(dt);opponents(dt,t);peakSpeed=Math.max(peakSpeed,v)
 function instruments(){
 let t=Math.max(0,elapsed)
 let advice=ahead(d,v,cars[carId])
-$('feedback').textContent=drifting?'DRIFT  '+Math.floor(driftChain)+' m':elapsed<0&&wet?'ถนนเปียก • เบรกให้เร็วขึ้น':''
+$('feedback').textContent=surge?'OVERDRIVE':prime&&!keys.H&&fuel>=15?'NITRO  ?  ?????!':draft>.55&&!boost?'SLIPSTREAM  +13%/s':drifting?'DRIFT  '+Math.floor(driftChain)+' m':elapsed<0&&wet?'ถนนเปียก • เบรกให้เร็วขึ้น':''
 
 $('advice').textContent=elapsed<0?'เร่งอัตโนมัติ':advice.peak&&v>advice.limit+1?(advice.peak>0?'↱ ขวา':'↰ ซ้าย')+' • เบรก '+Math.round(advice.limit*3.6):slip>.24?'ยางลื่น':boost?'NITRO':''
+$('feedback').style.color=surge?'#ffc1ff':prime?'#fff38a':'#93edff'
+$('N').classList.toggle('primed',prime>0&&fuel>=15||surge>0)
 $('grip').style.width=Math.round(100*gripUsed)+'%'
 $('grip').style.background=slip>.15?'#ff5146':gripUsed>.89?'#ffd231':'#55f6dc'
 let rank=1+bots.filter(b=>b.t>d||b.finish).length

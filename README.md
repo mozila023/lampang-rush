@@ -1,4 +1,4 @@
-# Lampang Rush V5
+# Lampang Rush V6
 
 [เล่นบนเว็บ](https://mozila023.github.io/lampang-rush/)
 
